@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 판 위 슬라임의 색과 그림. 그림(몸통·코스튬)은 슬라임 프리팹에 넣은 것을 씀.
+// 판 위 슬라임의 색을 정하고, 프리팹에 연결된 그림에 적용한다.
 public static class DoodleLabSkin
 {
     private static readonly Color[] Palette =
@@ -23,8 +23,6 @@ public static class DoodleLabSkin
     {
         if (slime == null) return;
         Color color = SlimeColor(StyleSettings.SelectedColor, slime.CurrentNumber, slime.CurrentType);
-        // 몸통 그림은 프리팹 그대로(null), 코스튬은 종류에 맞는 것
-        slime.ApplyVisualSkin(null, slime.CostumeFor(slime.CurrentType), color);
-        slime.SetSlimeColor(color);
+        slime.ApplyVisualSkin(color);
     }
 }

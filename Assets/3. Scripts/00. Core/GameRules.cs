@@ -3,12 +3,12 @@
 public static class GameRules
 {
     // ── 판 (기획 [4]) ──────────────────────────────────────────
-    public const int Columns = 17;
-    public const int Rows = 10;
-    public const int CellCount = Columns * Rows;   // 170
+    public const int Columns = 15;
+    public const int Rows = 8;
+    public const int CellCount = Columns * Rows;
 
     // ── 한 판 (기획 [4]) ───────────────────────────────────────
-    public const float MatchDuration = 180f;     // 120초는 숫자 지우기에 바빠 특수 슬라임·아이템을 볼 여유가 없어 늘림
+    public const float MatchDuration = 120f;
     public const int CountdownFrom = 3;          // 3, 2, 1
     public const float RevealDuration = 2f;      // 목표 합 공개 연출
     public const float StartDelay = 5f;          // 방장이 시작을 누른 뒤 대기실에서 5, 4, 3, 2, 1을 세고 게임 씬으로 넘어감

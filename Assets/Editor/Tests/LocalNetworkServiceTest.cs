@@ -315,8 +315,8 @@ public class LocalNetworkServiceTest
         Assert.AreEqual(merged.Number, snapshot.numbers[GameRules.ToIndex(1, 0)]);
         Assert.AreEqual(merged.Anchor, snapshot.anchors[GameRules.ToIndex(1, 1)]);
         Assert.AreEqual((int)SlimeType.King, snapshot.types[GameRules.ToIndex(5, 5)]);
-        Assert.AreEqual(0, snapshot.numbers[GameRules.ToIndex(9, 9)]);
-        Assert.AreEqual(-1, snapshot.anchors[GameRules.ToIndex(9, 9)]);
+        Assert.AreEqual(0, snapshot.numbers[GameRules.CellCount - 1]);
+        Assert.AreEqual(-1, snapshot.anchors[GameRules.CellCount - 1]);
         Assert.AreEqual(3, snapshot.colorIndex);
         Assert.AreEqual("Spring", snapshot.themeName);
     }

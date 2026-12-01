@@ -1,5 +1,5 @@
-// 슬라임 몸통 + 강조 외곽선. 슬라임 프리팹의 Color(몸통) SpriteRenderer 재질로 씀.
-// 몸통: 그림 × SpriteRenderer.color (슬라임 색).
+// 슬라임의 몸통과 코스튬에 공통 먹선을 적용하고, 몸통에 선택 강조를 그린다.
+// 몸통의 채색은 SpriteRenderer.color로 바꾸고, 짙은 먹선은 공통 색으로 맞춘다.
 // 외곽선: 화면 기준 최소 두께의 컬러 띠 + 밝은 안쪽 테두리. 몸통 안쪽에 그려 잘림을 피함.
 //         _OutlineColor가 투명이면 외곽선 없음. SlimeController가 슬라임마다 드래그(초록·빨강)·힌트(노랑)·파괴(파랑) 색을 넘김.
 Shader "SlimePOP/SlimeOutline"
@@ -7,10 +7,12 @@ Shader "SlimePOP/SlimeOutline"
     Properties
     {
         [PerRendererData] _MainTex ("Sprite", 2D) = "white" {}
+        _InkColor ("Ink Color", Color) = (0.29, 0.204, 0.267, 1)
+        [PerRendererData] _CostumeInk ("Costume Ink (Texture Pixels, Preserve Gap)", Vector) = (0, 0, 0, 0)
         _OutlineColor ("Outline Color", Color) = (1, 1, 1, 0)
-        _OutlineWidth ("Outline Width (Sprite UV)", Range(0, 0.1)) = 0.028
-        _OutlineMinPixels ("Minimum Outline Width (Screen Pixels)", Range(0, 8)) = 3.2
-        _RimWidthPixels ("Inner Rim Width (Screen Pixels)", Range(0, 3)) = 0.9
+        _OutlineWidth ("Outline Width (Sprite UV)", Range(0, 0.1)) = 0.016
+        _OutlineMinPixels ("Minimum Outline Width (Screen Pixels)", Range(0, 8)) = 2
+        _RimWidthPixels ("Inner Rim Width (Screen Pixels)", Range(0, 3)) = 0.6
         _RimColor ("Inner Rim Color", Color) = (1, 1, 1, 0.9)
         _FillStrength ("Body Accent Tint", Range(0, 0.3)) = 0.07
         _PulseSpeed ("Pulse Speed (Cycles Per Second)", Range(0, 3)) = 1.1
@@ -48,8 +50,11 @@ Shader "SlimePOP/SlimeOutline"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            float4 _MainTex_TexelSize;
 
             CBUFFER_START(UnityPerMaterial)
+                half4 _InkColor;
+                float4 _CostumeInk;
                 half4 _OutlineColor;
                 half4 _RimColor;
                 float4 _SpriteUVRect;
@@ -113,10 +118,42 @@ Shader "SlimePOP/SlimeOutline"
                 return around;
             }
 
+            // 새 먹선은 원본 그림 뒤에 넣어, 날개와 왕관의 채색 면적을 보존한다.
+            half CoatInkAlpha(float2 uv, half sourceAlpha)
+            {
+                float2 radius = abs(_MainTex_TexelSize.xy) * _CostumeInk.x;
+                half opacity = sourceAlpha;
+                [unroll]
+                for (int i = 0; i < 16; i++)
+                {
+                    float angle = i * (6.28318530718 / 16.0);
+                    float2 direction = float2(cos(angle), sin(angle));
+                    opacity = max(opacity, SampleAlpha(uv + direction * radius));
+                }
+
+                if (_CostumeInk.y > 0)
+                {
+                    // 링의 위아래가 둘러싼 구멍에는 바깥선이 들어가지 않게 한다.
+                    float2 gap = float2(0, abs(_MainTex_TexelSize.y) * _CostumeInk.x * 2.0);
+                    half surrounded = min(SampleAlpha(uv - gap), SampleAlpha(uv + gap));
+                    opacity = lerp(opacity, sourceAlpha, smoothstep(0.35h, 0.75h, surrounded));
+                }
+                return opacity;
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
-                half4 body = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
-                if (_OutlineColor.a <= 0) return body;   // 강조가 꺼져 있으면 몸통만
+                half4 art = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                half4 body = art * input.color;
+                half peak = max(art.r, max(art.g, art.b));
+                body.rgb = lerp(_InkColor.rgb, body.rgb, smoothstep(0.045h, 0.16h, peak));
+                if (_CostumeInk.x > 0 && art.a < 0.999h)
+                {
+                    half inkAlpha = CoatInkAlpha(input.uv, art.a);
+                    body.rgb = lerp(_InkColor.rgb, body.rgb, art.a / max(inkAlpha, 0.0001h));
+                    body.a = inkAlpha * input.color.a;
+                }
+                if (_OutlineColor.a <= 0) return body;
 
                 half2 around = AlphaMinAround(input.uv, ddx(input.uv), ddy(input.uv));
                 half softness = max(0.01h, _Softness * 0.45h);

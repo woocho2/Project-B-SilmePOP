@@ -55,6 +55,6 @@ public class BoardGeneratorTest
         Assert.AreEqual(2, kings);
         Assert.AreEqual(3, angels);
         Assert.AreEqual(5, devils);
-        Assert.AreEqual(160, basics);
+        Assert.AreEqual(110, basics);
     }
 }

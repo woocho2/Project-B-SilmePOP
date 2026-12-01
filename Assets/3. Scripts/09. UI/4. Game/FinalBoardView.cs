@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 결과 화면의 작은 최종 판. 검은 칸(area) 안에 17 x 10 판을 맞춰 넣고, 남은 슬라임을 동그라미 + 숫자로 그림.
+// 결과 화면의 작은 최종 판. 검은 칸(area) 안에 판 전체를 맞춰 넣고, 남은 슬라임을 동그라미 + 숫자로 그림.
 // 기본 슬라임은 그 플레이어의 색, 특수 슬라임은 종류마다 정해진 색. 합체 슬라임은 2 x 2 크기.
 public static class FinalBoardView
 {

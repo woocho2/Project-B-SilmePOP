@@ -16,16 +16,30 @@ public class SlimeController : MonoBehaviour
 
     private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
     private static readonly int OutlineUVRectId = Shader.PropertyToID("_SpriteUVRect");
+    private static readonly int CostumeInkId = Shader.PropertyToID("_CostumeInk");
     private MaterialPropertyBlock outlineBlock;
     private Sprite outlineSprite;
     private Vector4 outlineUVRect = new Vector4(0f, 0f, 1f, 1f);
-    private Color currentOutlineColor = Color.clear;
 
-    [Header("특수 슬라임 코스튬 (Costume 자식에 씌움)")]
-    [SerializeField] private Sprite costumeKing;
-    [SerializeField] private Sprite costumeAngel;
-    [SerializeField] private Sprite costumeDevil;
-    [SerializeField] private Sprite costumeJoker;
+    [Header("슬라임 그림")]
+    [SerializeField] private SpriteRenderer rearRenderer;
+    [SerializeField] private SpriteRenderer bodyRenderer;
+    [SerializeField] private SpriteRenderer headwearRenderer;
+
+    [Serializable]
+    private struct SlimeAppearance
+    {
+        public Sprite Rear;
+        [Min(0f)] public float RearInkPixels;
+        public Sprite Headwear;
+        [Min(0f)] public float HeadwearInkPixels;
+        public bool PreserveHeadwearGap;
+    }
+
+    [SerializeField] private SlimeAppearance devilAppearance;
+    [SerializeField] private SlimeAppearance angelAppearance;
+    [SerializeField] private SlimeAppearance kingAppearance;
+    [SerializeField] private SlimeAppearance jokerAppearance;
 
     private readonly Color hintColor = new Color(1f, 1f, 0f, 0.8f);
 
@@ -46,9 +60,6 @@ public class SlimeController : MonoBehaviour
 
     // 콜라이더 제어용 변수 추가
     private BoxCollider2D slimeCollider;
-    private SpriteRenderer bodyRenderer;
-    private SpriteRenderer faceRenderer;
-    private SpriteRenderer costumeRenderer;
 
     // 슬라임이 없는 칸에서 끄는 그림들 (강조는 따로 관리)
     private readonly List<GameObject> visualObjects = new List<GameObject>();
@@ -71,10 +82,7 @@ public class SlimeController : MonoBehaviour
 
         // 부착된 BoxCollider2D 컴포넌트 가져오기
         slimeCollider = GetComponent<BoxCollider2D>();
-
-        bodyRenderer = transform.Find("Color")?.GetComponent<SpriteRenderer>();
-        faceRenderer = transform.Find("Face")?.GetComponent<SpriteRenderer>();
-        costumeRenderer = transform.Find("Costume")?.GetComponent<SpriteRenderer>();
+        if (bodyRenderer == null) bodyRenderer = transform.Find("Color")?.GetComponent<SpriteRenderer>();
 
         foreach (Transform child in transform)
         {
@@ -164,46 +172,38 @@ public class SlimeController : MonoBehaviour
         transform.localScale = baseScale;
     }
 
-    // 종류에 맞는 코스튬. 기본·합체는 없음 (null).
-    public Sprite CostumeFor(SlimeType type)
+    public void ApplyVisualSkin(Color color)
     {
-        switch (type)
+        SlimeAppearance appearance = CurrentType switch
         {
-            case SlimeType.King: return costumeKing;
-            case SlimeType.Angel: return costumeAngel;
-            case SlimeType.Devil: return costumeDevil;
-            case SlimeType.Joker: return costumeJoker;
-            default: return null;
-        }
-    }
+            SlimeType.Devil => devilAppearance,
+            SlimeType.Angel => angelAppearance,
+            SlimeType.King => kingAppearance,
+            SlimeType.Joker => jokerAppearance,
+            _ => default
+        };
 
-    public void ApplyVisualSkin(Sprite bodySprite, Sprite costumeSprite, Color color)
-    {
-        if (bodyRenderer == null) return;
+        if (bodyRenderer != null) bodyRenderer.color = color;
+        ApplySprite(rearRenderer, appearance.Rear, appearance.RearInkPixels);
+        ApplySprite(headwearRenderer, appearance.Headwear, appearance.HeadwearInkPixels, appearance.PreserveHeadwearGap);
 
-        if (bodySprite != null && bodyRenderer.sprite != bodySprite)
-        {
-            bodyRenderer.sprite = bodySprite;
-            SetOutlineColor(currentOutlineColor);
-        }
-        bodyRenderer.color = color;
-
-        // 판에서는 숫자가 보이도록 얼굴을 끔.
-        if (faceRenderer != null) faceRenderer.enabled = false;
-        if (highlightRenderer != null && bodySprite != null) highlightRenderer.sprite = bodySprite;
-
-        if (costumeRenderer == null) return;
-        costumeRenderer.sprite = costumeSprite;
-        costumeRenderer.enabled = costumeRenderer.sprite != null;
-        costumeRenderer.color = Color.white;
-    }
-
-    public void SetSlimeColor(Color slimeColor)
-    {
         if (numberText != null)
         {
-            numberText.color = GetOppositeColor(slimeColor);
+            numberText.color = GetOppositeColor(color);
         }
+    }
+
+    private void ApplySprite(SpriteRenderer renderer, Sprite sprite, float inkPixels, bool preserveGap = false)
+    {
+        if (renderer == null) return;
+        renderer.sprite = sprite;
+        renderer.enabled = sprite != null;
+        if (sprite == null) return;
+
+        outlineBlock ??= new MaterialPropertyBlock();
+        renderer.GetPropertyBlock(outlineBlock);
+        outlineBlock.SetVector(CostumeInkId, new Vector4(inkPixels, preserveGap ? 1f : 0f, 0f, 0f));
+        renderer.SetPropertyBlock(outlineBlock);
     }
 
     private Color GetOppositeColor(Color originalColor)
@@ -277,7 +277,6 @@ public class SlimeController : MonoBehaviour
     // 몸통의 SlimeOutline 셰이더에 외곽선 색을 넘김 (투명이면 외곽선 없음). 슬라임마다 다른 색이라 재질 대신 블록으로 넘김.
     private void SetOutlineColor(Color color)
     {
-        currentOutlineColor = color;
         if (bodyRenderer == null) return;
 
         // textureRect는 Tight 패킹에서 사용할 수 없으므로 실제 UV에서 범위를 구한다.
