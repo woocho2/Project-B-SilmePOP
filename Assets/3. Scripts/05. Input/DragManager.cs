@@ -11,7 +11,6 @@ public class DragManager : Singleton<DragManager>
 
     private Vector2 startPosWorld;
     private bool isDragging = false;
-    private Sequence aiDrag;   // 자동 플레이(AiAutoPlay)에서 AI가 끄는 중
 
     private void Start()
     {
@@ -33,7 +32,6 @@ public class DragManager : Singleton<DragManager>
             CancelDrag();
             return;
         }
-        if (AiAutoPlay.IsOn) return;   // AI가 대신 둠. 내 마우스는 쓰지 않음
         if (Mouse.current == null) return;
 
         // 스킬 대상을 고르는 중이거나, 이번 클릭을 스킬 적용에 썼으면 드래그하지 않음
@@ -126,36 +124,6 @@ public class DragManager : Singleton<DragManager>
         foreach (BoardSlime slime in slimes) yield return slime.Anchor;
     }
 
-    // 자동 플레이: AI가 사람처럼 사각형을 끔. start에서 상자를 눌러 end까지 늘리고, 잠깐 멈춘 뒤 놓음.
-    // 놓는 순간 rect 칸들로 판정 (그사이 조커가 움직여 합이 틀리면 사람처럼 실패). 끝나면 onDone.
-    public void PlayAiDrag(Vector2 start, Vector2 end, BoardRect rect, float duration, System.Action onDone)
-    {
-        CancelDrag();
-        if (currentDragBox == null)
-        {
-            EvaluateCells(rect.GetCells());
-            onDone?.Invoke();
-            return;
-        }
-
-
-        currentDragBox.SetActive(true);
-        UpdateDragBoxTransform(start, start);
-
-        aiDrag = DOTween.Sequence()
-            .Append(DOVirtual.Float(0f, 1f, duration, t => UpdateDragBoxTransform(start, Vector2.LerpUnclamped(start, end, t)))
-                             .SetEase(Ease.OutCubic))
-            .AppendInterval(0.12f)
-            .OnComplete(() =>
-            {
-                aiDrag = null;
-                EvaluateCells(rect.GetCells());
-                HideBox();
-                onDone?.Invoke();
-            })
-            .SetLink(gameObject);
-    }
-
     public void ResetDragManager()
     {
         CancelDrag();
@@ -180,11 +148,6 @@ public class DragManager : Singleton<DragManager>
     private void CancelDrag()
     {
         isDragging = false;
-        if (aiDrag != null)
-        {
-            aiDrag.Kill();   // 놓지 않고 그만둠 (판정 없음)
-            aiDrag = null;
-        }
         if (currentDragBox != null) currentDragBox.SetActive(false);
     }
 
@@ -192,7 +155,6 @@ public class DragManager : Singleton<DragManager>
 
     protected override void OnDestroy()
     {
-        aiDrag?.Kill();
         if (currentDragBox != null) Destroy(currentDragBox);
         base.OnDestroy();
     }

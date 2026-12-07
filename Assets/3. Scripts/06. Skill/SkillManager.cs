@@ -176,7 +176,6 @@ public class SkillManager : Singleton<SkillManager>
             CancelTargeting();
             return;
         }
-        if (AiAutoPlay.IsOn) return;   // AI가 대신 씀 (AiUse). 내 단축키·마우스는 쓰지 않음
 
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && !ChatPanel.IsTyping)
@@ -239,51 +238,6 @@ public class SkillManager : Singleton<SkillManager>
     {
         ClearPreview();
         Targeting = SkillType.None;
-    }
-
-    // 자동 플레이(AiAutoPlay): AI가 사람처럼 아이템을 씀. 칸을 반짝이고, 대상이 필요한 아이템은
-    // 범위를 previewTime 동안 보여 준 뒤 그 칸에 적용. 끝나면 onDone (판이 끝나 못 썼어도 부름).
-    public void AiUse(SkillType type, int cell, float previewTime, System.Action onDone)
-    {
-        GameManager game = GameManager.Instance;
-        if (game == null || !game.IsPlaying || Skills == null || Skills.UsesLeft(type) <= 0)
-        {
-            onDone?.Invoke();
-            return;
-        }
-
-        int slot = -1;
-        for (int i = 0; i < SlotCount; i++)
-        {
-            if (SlotSkill(i) == type) slot = i;
-        }
-        if (slot >= 0 && slotIcons[slot] != null)
-        {
-            slotIcons[slot].rectTransform.DOKill(true);
-            slotIcons[slot].rectTransform.DOPunchScale(Vector3.one * 0.2f, 0.3f, 6, 0.6f);
-        }
-
-        if (!Skills.Get(type).NeedsTarget)
-        {
-            CancelTargeting();
-            UseInstant(type);
-            onDone?.Invoke();
-            return;
-        }
-
-        CancelTargeting();
-        Targeting = type;
-        SoundManager.Play(SoundEffect.Click);
-        UpdatePreview(cell);
-        DOVirtual.DelayedCall(previewTime, () =>
-        {
-            if (Targeting == type && GameManager.Instance != null && GameManager.Instance.IsPlaying)
-            {
-                ApplyTargeting(cell);
-                CancelTargeting();   // 못 쓰는 칸이었으면 (그사이 판이 바뀜) 실패 소리만 내고 그만둠
-            }
-            onDone?.Invoke();
-        }).SetLink(gameObject);
     }
 
     // 고르는 순간 바로 쓰는 아이템. 쓸 수 없으면(조합·기본 슬라임이 없음) 횟수를 쓰지 않음.

@@ -5,7 +5,6 @@ using UnityEngine.InputSystem;
 // 개발용 키. 에디터와 개발 빌드에서만 있고 출시 빌드에는 들어가지 않음. 씬에 놓지 않아도 저절로 생김.
 //   타이틀 T: 글자 등장 연출을 처음부터 다시 재생
 //   게임 F1: 목표 합을 10 → 11 → ... → 15 → 10 순서로 바꿈
-// 대기실 T(발표용 자동 플레이)는 출시 빌드에도 있어야 해서 AutoPlayInput에 있음.
 public class DebugCheat : MonoBehaviour
 {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

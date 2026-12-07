@@ -100,11 +100,9 @@ public class GameManager : Singleton<GameManager>
     }
 
     // 방장만 AI 자리를 맡음 (다른 PC에서도 만들면 점수가 두 번 올라감). 혼자 시험하는 판에는 AI가 없음.
-    // 발표용 자동 플레이(AiAutoPlay)가 켜져 있으면 내 판도 AI가 풂.
     private void SpawnAiPlayers()
     {
         ClearAiPlayers();
-        if (AiAutoPlay.IsOn) aiPlayers.Add(AiPlayer.CreateForMyBoard(AiAutoPlay.Difficulty));
         if (!IsNetworkMatch || !NetworkManager.Instance.IsHost) return;
 
         RoomInfo room = NetworkManager.Instance.CurrentRoom;
