@@ -25,7 +25,9 @@ public class Game_ReadyPanel : MonoBehaviour
     [SerializeField] private RectTransform itemRoot;
     [Tooltip("아이템 하나를 뽑는 데 걸리는 시간 (3번 함)")]
     [SerializeField, Min(0.5f)] private float itemRollDuration = 5f;
-    [SerializeField] private Color selectorColor = new Color(0.95f, 0.15f, 0.15f, 1f);
+    [SerializeField] private Color selectorColor = new Color(1f, 0.45f, 0.40f, 1f);
+    [Tooltip("뽑기 선택 테두리에 쓸 9-slice 프레임 스프라이트 (비우면 단색 사각형)")]
+    [SerializeField] private Sprite selectorFrameSprite;
     [SerializeField, Min(1f)] private float selectorThickness = 8f;
     [SerializeField] private float selectorPadding = 12f;
     [Tooltip("안 뽑힌 아이템의 색 (다 뽑은 뒤)")]
@@ -44,6 +46,8 @@ public class Game_ReadyPanel : MonoBehaviour
     [SerializeField, Min(0.1f)] private float flyDuration = 1.2f;
     [Tooltip("도착했을 때 슬라임의 가로 크기 (px)")]
     [SerializeField, Min(10f)] private float flySize = 90f;
+    [Tooltip("목표 슬라임이 둥지에 안착한 뒤 숫자 글자 크기 (안착 전에는 공책 크기 유지)")]
+    [SerializeField, Min(10f)] private float dockedScoreFontSize = 114f;
     [Tooltip("시간 글자와 슬라임 사이 틈 (px)")]
     [SerializeField] private float flyGap = 5f;
 
@@ -65,11 +69,13 @@ public class Game_ReadyPanel : MonoBehaviour
     private Vector2 slimeHomePosition;
     private Vector3 slimeHomeScale;
     private int slimeHomeSibling;
+    private float readyScoreFontSize;
 
     private void Awake()
     {
-        if (txt_score == null) txt_score = FindChild<TMP_Text>(transform, "Score");
-        if (itemRoot == null) itemRoot = FindChild<RectTransform>(transform, "Item");
+        if (txt_score == null) txt_score = FindChild<TMP_Text>(transform, "Txt_TargetScore") ?? FindChild<TMP_Text>(transform, "Score");
+        if (txt_score != null) readyScoreFontSize = txt_score.fontSize;
+        if (itemRoot == null) itemRoot = FindChild<RectTransform>(transform, "SkillPool") ?? FindChild<RectTransform>(transform, "Item");
         if (txt_waiting == null) txt_waiting = FindChild<TMP_Text>(transform, "Txt_Waiting");
         if (targetSlime == null && txt_score != null) targetSlime = txt_score.rectTransform.parent as RectTransform;
         if (targetSlime != null)
@@ -160,21 +166,33 @@ public class Game_ReadyPanel : MonoBehaviour
             });
     }
 
-    // 뽑기가 끝난 뒤: 슬라임이 공책에서 튀어나와 작아지며 above(시간 글자) 바로 위로 날아감.
-    // 이 패널은 곧 닫히므로 above와 같은 부모(게임 화면)로 옮겨 붙인 뒤 날림. 게임 내내 그 자리에 남음.
-    public void SendTargetSlime(RectTransform above)
+    // 뽑기가 끝난 뒤: 슬라임이 공책에서 튀어나와 작아지며 target 안쪽(또는 above 바로 위)으로 날아감.
+    // 이 패널은 곧 닫히므로 target과 같은 부모(게임 화면)로 옮겨 붙인 뒤 날림. 게임 내내 그 자리에 남음.
+    public void SendTargetSlime(RectTransform target, bool dockInsideCenter = false, Action onDocked = null)
     {
-        if (targetSlime == null || above == null) return;
+        if (targetSlime == null || target == null) return;
 
         targetSlime.DOKill();
-        targetSlime.SetParent(above.parent, true);   // 보이는 자리는 그대로
+        targetSlime.SetParent(target.parent, true);   // 보이는 자리는 그대로
         targetSlime.SetAsLastSibling();
 
-        // 도착 자리: above의 윗변 가운데에서 틈 + 슬라임 반만큼 위 (월드 좌표로 계산해서 앵커가 달라도 맞음)
-        Rect box = above.rect;
-        float lift = (flyGap + flySize * 0.5f) / Mathf.Max(0.0001f, above.localScale.y);
-        Vector3 end = above.TransformPoint(new Vector3(box.center.x, box.yMax + lift, 0f));
-        float endScale = flySize / Mathf.Max(1f, targetSlime.rect.width);
+        Rect box = target.rect;
+        Vector3 end;
+        float endScale;
+        if (dockInsideCenter)
+        {
+            end = target.TransformPoint(box.center);
+            float targetDiameter = Mathf.Min(box.width, box.height) * Mathf.Abs(target.localScale.x);
+            float slimeSize = targetDiameter > 1f ? targetDiameter * 0.88f : flySize;
+            endScale = slimeSize / Mathf.Max(1f, targetSlime.rect.width);
+        }
+        else
+        {
+            // 도착 자리: target의 윗변 가운데에서 틈 + 슬라임 반만큼 위 (월드 좌표로 계산해서 앵커가 달라도 맞음)
+            float lift = (flyGap + flySize * 0.5f) / Mathf.Max(0.0001f, target.localScale.y);
+            end = target.TransformPoint(new Vector3(box.center.x, box.yMax + lift, 0f));
+            endScale = flySize / Mathf.Max(1f, targetSlime.rect.width);
+        }
 
         Vector3 startScale = targetSlime.localScale;
         DOTween.Sequence().SetUpdate(true).SetTarget(targetSlime)
@@ -182,7 +200,12 @@ public class Game_ReadyPanel : MonoBehaviour
             // 옆으로는 부드럽게, 위로는 먼저 빠르게 올라가서 곡선을 그리며 날아감
             .Append(targetSlime.DOMoveX(end.x, flyDuration).SetEase(Ease.InOutSine))
             .Join(targetSlime.DOMoveY(end.y, flyDuration).SetEase(Ease.OutQuad))
-            .Join(targetSlime.DOScale(Vector3.one * endScale, flyDuration).SetEase(Ease.InOutSine));
+            .Join(targetSlime.DOScale(Vector3.one * endScale, flyDuration).SetEase(Ease.InOutSine))
+            .OnComplete(() =>
+            {
+                if (dockInsideCenter && txt_score != null) txt_score.fontSize = dockedScoreFontSize;
+                onDocked?.Invoke();
+            });
     }
 
     // 날아갔던 슬라임을 공책의 원래 자리로
@@ -194,6 +217,7 @@ public class Game_ReadyPanel : MonoBehaviour
         targetSlime.SetSiblingIndex(slimeHomeSibling);
         targetSlime.anchoredPosition = slimeHomePosition;
         targetSlime.localScale = slimeHomeScale;
+        if (txt_score != null && readyScoreFontSize > 0f) txt_score.fontSize = readyScoreFontSize;
     }
 
     // 처음 모습으로
@@ -377,10 +401,22 @@ public class Game_ReadyPanel : MonoBehaviour
         selector = new GameObject("Selector", typeof(RectTransform)).GetComponent<RectTransform>();
         selector.SetParent(itemRoot, false);
         selector.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-        AddEdge("Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, selectorThickness));
-        AddEdge("Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, selectorThickness));
-        AddEdge("Left", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(selectorThickness, 0f));
-        AddEdge("Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(selectorThickness, 0f));
+        if (selectorFrameSprite != null)
+        {
+            Image frameImg = selector.gameObject.AddComponent<Image>();
+            frameImg.sprite = selectorFrameSprite;
+            frameImg.type = Image.Type.Sliced;
+            frameImg.pixelsPerUnitMultiplier = 2.4f;
+            frameImg.color = selectorColor;
+            frameImg.raycastTarget = false;
+        }
+        else
+        {
+            AddEdge("Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, selectorThickness));
+            AddEdge("Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, selectorThickness));
+            AddEdge("Left", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(selectorThickness, 0f));
+            AddEdge("Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(selectorThickness, 0f));
+        }
         selector.gameObject.SetActive(false);
         return selector;
     }

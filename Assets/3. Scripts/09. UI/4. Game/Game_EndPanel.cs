@@ -185,8 +185,8 @@ public class Game_EndPanel : MonoBehaviour
                 group.shownSlot = entry.slot;
                 group.shownBoard = snapshot;
                 TMP_FontAsset font = group.score != null ? group.score.font : null;
-                if (snapshot != null) FinalBoardView.Draw(group.board, snapshot, ColorOf(info), font);
-                else FinalBoardView.Clear(group.board);
+                if (snapshot != null) Game_FinalBoardView.Draw(group.board, snapshot, ColorOf(info), font);
+                else Game_FinalBoardView.Clear(group.board);
             }
         }
     }

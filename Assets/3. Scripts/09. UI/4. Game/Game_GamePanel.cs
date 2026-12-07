@@ -2,6 +2,7 @@ using System;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 // 게임 화면 패널 (GamePanel에 붙임): 3, 2, 1 카운트다운, 남은 시간, 막혔을 때 안내.
 // 목표 합은 뽑기 화면에서 날아온 슬라임(Game_ReadyPanel)이 시간 글자 위에서, 내 점수는 실시간 순위(Game_RankPanel)가 보여 줌.
@@ -10,16 +11,32 @@ using UnityEngine;
 public class Game_GamePanel : MonoBehaviour
 {
     [Header("Start Countdown")]
-    [Tooltip("3, 2, 1, GAME START!! 글자. 비우면 이름 Txt_Number")]
+    [Tooltip("3, 2, 1 글자. 비우면 이름 Txt_Number")]
     [SerializeField] private TMP_Text txt_countdown;
+    [Tooltip("GAME START! 배너 이미지 (비우면 이름 Img_StartBanner, 없으면 Txt_Number로 표시)")]
+    [SerializeField] private Image img_startBanner;
+    [Tooltip("TIME UP! 배너 이미지 (비우면 이름 Img_TimeUpBanner, 없으면 Txt_Number로 표시)")]
+    [SerializeField] private Image img_timeUpBanner;
+    [SerializeField] private bool styleCountdownText = true;
     [SerializeField, Min(0.1f)] private float countdownInterval = 1f;
-    [SerializeField, Min(0.1f)] private float gameStartDuration = 0.7f;
+    [SerializeField, Min(0.1f)] private float gameStartDuration = 0.85f;
 
     [Header("선택 사항")]
     [Tooltip("남은 시간 글자. 비우면 이름 Txt_Timer. 목표 점수 슬라임이 이 위로 날아와 앉음")]
     [SerializeField] private TMP_Text txt_timer;
     [Tooltip("막혔을 때 안내 글자. 비우면 이름 Txt_Warning")]
     [SerializeField] private TMP_Text txt_warning;
+
+    [Header("목표 합 · 시간 카드 HUD")]
+    [Tooltip("뽑기에서 날아온 목표 슬라임이 안착할 둥지. 비우면 이름 TargetSlimeDock, 없으면 TimerRect 위")]
+    [SerializeField] private RectTransform targetSlimeAnchor;
+    [Tooltip("목표 슬라임이 날아오기 전·직접 씬 테스트 시 숫자 표시 (비우면 이름 Txt_TargetFallback)")]
+    [SerializeField] private TMP_Text txt_targetFallback;
+    [Tooltip("남은 시간 진행 바 (비우면 이름 Img_TimerFill)")]
+    [SerializeField] private Image timerFill;
+    [SerializeField] private Color normalFillColor = new Color(0.40f, 0.78f, 0.94f, 1f);
+    [SerializeField] private Color midFillColor = new Color(0.97f, 0.72f, 0.30f, 1f);
+    [SerializeField] private Color warningFillColor = new Color(0.93f, 0.34f, 0.36f, 1f);
 
     [Header("마지막 몇 초")]
     [Tooltip("남은 시간이 이 초 이하면 시간 글자가 빨개지고 1초마다 톡 튐")]
@@ -38,21 +55,46 @@ public class Game_GamePanel : MonoBehaviour
     private Vector2 warningHomePosition;
     private Color timerColor;
     private Vector3 countdownScale = Vector3.one;
+    private Vector3 startBannerScale = Vector3.one;
+    private Vector3 timeUpBannerScale = Vector3.one;
+    private Material countdownMat;
 
-    // 목표 점수 슬라임이 앉을 자리 (그 위)
+    // 목표 점수 슬라임이 앉을 자리
     public RectTransform TimerRect => txt_timer != null ? txt_timer.rectTransform : null;
+    public RectTransform TargetAnchor => targetSlimeAnchor != null ? targetSlimeAnchor : TimerRect;
+    public bool HasDedicatedTargetDock => targetSlimeAnchor != null;
+
+    private bool targetSlimeDocked;
 
     private void Awake()
     {
-        if (txt_countdown == null) txt_countdown = FindChild("Txt_Number");
+        if (txt_countdown == null) txt_countdown = FindChild("Txt_Countdown") ?? FindChild("Txt_Number");
+        if (img_startBanner == null) img_startBanner = FindComponent<Image>("Img_StartBanner");
+        if (img_timeUpBanner == null) img_timeUpBanner = FindComponent<Image>("Img_TimeUpBanner");
         if (txt_warning == null) txt_warning = FindChild("Txt_Warning");
         if (txt_timer == null) txt_timer = FindChild("Txt_Timer");
+        if (targetSlimeAnchor == null) targetSlimeAnchor = FindComponent<RectTransform>("TargetSlimeDock");
+        if (txt_targetFallback == null) txt_targetFallback = FindChild("Txt_TargetFallback");
+        if (timerFill == null) timerFill = FindComponent<Image>("Img_TimerFill");
 
         if (txt_countdown != null)
         {
             countdownScale = txt_countdown.rectTransform.localScale;
             txt_countdown.raycastTarget = false;
+            if (styleCountdownText) ApplyCountdownStyle(txt_countdown);
             txt_countdown.gameObject.SetActive(false);
+        }
+        if (img_startBanner != null)
+        {
+            startBannerScale = img_startBanner.rectTransform.localScale;
+            img_startBanner.raycastTarget = false;
+            img_startBanner.gameObject.SetActive(false);
+        }
+        if (img_timeUpBanner != null)
+        {
+            timeUpBannerScale = img_timeUpBanner.rectTransform.localScale;
+            img_timeUpBanner.raycastTarget = false;
+            img_timeUpBanner.gameObject.SetActive(false);
         }
         if (txt_timer != null) timerColor = txt_timer.color;
         if (txt_warning != null)
@@ -69,54 +111,112 @@ public class Game_GamePanel : MonoBehaviour
 
         game.OnTimerUpdated += ShowTimer;
         game.NoMoreMoves += OnNoMoreMoves;
+        game.MatchCreated += OnMatchCreated;
+        game.TargetSumChanged += ShowTargetFallback;
         ShowTimer(game.CurrentTime);
+        ShowTargetFallback(game.TargetSum);
     }
 
     private void OnDestroy()
     {
         countdownTween?.Kill();
         warningTween?.Kill();
+        if (countdownMat != null) Destroy(countdownMat);
         if (txt_timer != null) txt_timer.rectTransform.DOKill();
+        if (timerFill != null) DOTween.Kill(timerFill);
+        if (targetSlimeAnchor != null) targetSlimeAnchor.DOKill();
 
         GameManager game = GameManager.Instance;
         if (game == null) return;
         game.OnTimerUpdated -= ShowTimer;
         game.NoMoreMoves -= OnNoMoreMoves;
+        game.MatchCreated -= OnMatchCreated;
+        game.TargetSumChanged -= ShowTargetFallback;
     }
 
-    // 3, 2, 1, GAME START!! 를 보여 준 뒤 onDone. 글자가 없으면 바로 onDone.
+    /// <summary>목표 합 슬라임이 도크에 안착했을 때 호출</summary>
+    public void NotifyTargetSlimeDocked()
+    {
+        targetSlimeDocked = true;
+        if (txt_targetFallback != null) txt_targetFallback.gameObject.SetActive(false);
+        if (targetSlimeAnchor != null)
+        {
+            targetSlimeAnchor.DOKill(true);
+            targetSlimeAnchor.DOPunchScale(Vector3.one * 0.14f, 0.35f, 4, 0.5f).SetUpdate(true);
+        }
+    }
+
+    private void OnMatchCreated()
+    {
+        targetSlimeDocked = false;
+        if (GameManager.Instance != null) ShowTargetFallback(GameManager.Instance.TargetSum);
+    }
+
+    private void ShowTargetFallback(int targetSum)
+    {
+        if (txt_targetFallback == null) return;
+        txt_targetFallback.gameObject.SetActive(!targetSlimeDocked);
+        if (!targetSlimeDocked) txt_targetFallback.text = targetSum > 0 ? targetSum.ToString() : "?";
+    }
+
+    // 3, 2, 1, GAME START! 를 보여 준 뒤 onDone. 글자·배너가 없으면 바로 onDone.
     public void PlayCountdown(Action onDone)
     {
-        countdownTween?.Kill();
-        if (txt_countdown == null)
+        StopCountdown();
+        if (txt_countdown == null && img_startBanner == null)
         {
             onDone?.Invoke();
             return;
         }
 
-        txt_countdown.text = "";
-        txt_countdown.gameObject.SetActive(true);
         countdownTween = DOTween.Sequence().SetUpdate(true);
-        for (int count = GameRules.CountdownFrom; count >= 1; count--)
+        if (txt_countdown != null)
         {
-            string text = count.ToString();
-            countdownTween.AppendCallback(() =>
+            for (int count = GameRules.CountdownFrom; count >= 1; count--)
             {
-                txt_countdown.text = text;
-                SoundManager.Play(SoundEffect.Countdown);
-            });
-            countdownTween.AppendInterval(countdownInterval);
+                string text = count.ToString();
+                countdownTween.AppendCallback(() =>
+                {
+                    if (img_startBanner != null) img_startBanner.gameObject.SetActive(false);
+                    txt_countdown.text = text;
+                    ActivateOverlay(txt_countdown);
+                    txt_countdown.rectTransform.DOKill();
+                    txt_countdown.rectTransform.localScale = countdownScale * 1.45f;
+                    txt_countdown.rectTransform.DOScale(countdownScale, Mathf.Min(0.32f, countdownInterval * 0.5f))
+                        .SetEase(Ease.OutBack)
+                        .SetUpdate(true);
+                    SoundManager.Play(SoundEffect.Countdown);
+                });
+                countdownTween.AppendInterval(countdownInterval);
+            }
         }
+
         countdownTween.AppendCallback(() =>
         {
-            txt_countdown.text = "GAME START!!";
+            if (img_startBanner != null)
+            {
+                if (txt_countdown != null) txt_countdown.gameObject.SetActive(false);
+                RectTransform bannerRect = img_startBanner.rectTransform;
+                bannerRect.DOKill();
+                bannerRect.localScale = startBannerScale * 0.4f;
+                ActivateOverlay(img_startBanner);
+                bannerRect.DOScale(startBannerScale, 0.35f).SetEase(Ease.OutBack).SetUpdate(true);
+            }
+            else if (txt_countdown != null)
+            {
+                txt_countdown.text = "GAME START!!";
+                ActivateOverlay(txt_countdown);
+                txt_countdown.rectTransform.DOKill();
+                txt_countdown.rectTransform.localScale = countdownScale * 0.5f;
+                txt_countdown.rectTransform.DOScale(countdownScale, 0.3f).SetEase(Ease.OutBack).SetUpdate(true);
+            }
             SoundManager.Play(SoundEffect.GameStart);
         });
         countdownTween.AppendInterval(gameStartDuration);
         countdownTween.OnComplete(() =>
         {
             countdownTween = null;
-            txt_countdown.gameObject.SetActive(false);
+            ResetCountdownVisuals();
             onDone?.Invoke();
         });
     }
@@ -126,35 +226,107 @@ public class Game_GamePanel : MonoBehaviour
     {
         countdownTween?.Kill();
         countdownTween = null;
-        if (txt_countdown == null) return;
-        txt_countdown.rectTransform.localScale = countdownScale;
-        txt_countdown.gameObject.SetActive(false);
+        ResetCountdownVisuals();
     }
 
-    // 시간 끝: 카운트다운 자리에 TIME UP!이 크게 쿵 찍히고 잠깐 머문 뒤 onDone (결과 화면)
+    // 시간 끝: TIME UP! 배너(또는 글자)가 크게 쿵 찍히고 잠깐 머문 뒤 onDone (결과 화면)
     public void PlayTimeUp(Action onDone)
     {
         StopCountdown();
-        if (txt_countdown == null)
+        if (img_timeUpBanner == null && txt_countdown == null)
         {
             onDone?.Invoke();
             return;
         }
 
-        RectTransform rect = txt_countdown.rectTransform;
-        txt_countdown.text = timeUpText;
-        txt_countdown.gameObject.SetActive(true);
-        rect.localScale = countdownScale * 2.2f;
+        RectTransform target = img_timeUpBanner != null ? img_timeUpBanner.rectTransform : txt_countdown.rectTransform;
+        Vector3 baseScale = img_timeUpBanner != null ? timeUpBannerScale : countdownScale;
+        if (img_timeUpBanner != null)
+        {
+            ActivateOverlay(img_timeUpBanner);
+        }
+        else
+        {
+            txt_countdown.text = timeUpText;
+            ActivateOverlay(txt_countdown);
+        }
+
+        target.DOKill();
+        target.localScale = baseScale * 1.9f;
+        target.localEulerAngles = new Vector3(0f, 0f, -4f);
         countdownTween = DOTween.Sequence().SetUpdate(true)
-            .Append(rect.DOScale(countdownScale, 0.35f).SetEase(Ease.OutBack))
+            .Append(target.DOScale(baseScale, 0.36f).SetEase(Ease.OutBack))
+            .Join(target.DOLocalRotate(Vector3.zero, 0.36f).SetEase(Ease.OutBack))
             .AppendInterval(timeUpHold)
             .OnComplete(() =>
             {
                 countdownTween = null;
-                rect.localScale = countdownScale;
-                txt_countdown.gameObject.SetActive(false);
+                ResetCountdownVisuals();
                 onDone?.Invoke();
             });
+    }
+
+    private void ResetCountdownVisuals()
+    {
+        if (txt_countdown != null)
+        {
+            txt_countdown.rectTransform.DOKill();
+            txt_countdown.rectTransform.localScale = countdownScale;
+            txt_countdown.rectTransform.localEulerAngles = Vector3.zero;
+            txt_countdown.gameObject.SetActive(false);
+        }
+        if (img_startBanner != null)
+        {
+            img_startBanner.rectTransform.DOKill();
+            img_startBanner.rectTransform.localScale = startBannerScale;
+            img_startBanner.gameObject.SetActive(false);
+        }
+        if (img_timeUpBanner != null)
+        {
+            img_timeUpBanner.rectTransform.DOKill();
+            img_timeUpBanner.rectTransform.localScale = timeUpBannerScale;
+            img_timeUpBanner.rectTransform.localEulerAngles = Vector3.zero;
+            img_timeUpBanner.gameObject.SetActive(false);
+        }
+    }
+
+    private static void ActivateOverlay(Component target)
+    {
+        if (target == null) return;
+        target.gameObject.SetActive(true);
+        Canvas overlay = target.GetComponent<Canvas>();
+        if (overlay != null)
+        {
+            overlay.overrideSorting = true;
+            overlay.sortingLayerName = "Warning";
+            overlay.sortingOrder = 5;
+        }
+    }
+
+    private void ApplyCountdownStyle(TMP_Text text)
+    {
+        text.fontStyle |= FontStyles.Bold;
+        text.color = Color.white;
+        text.enableVertexGradient = true;
+        text.colorGradient = new VertexGradient(
+            new Color(1f, 0.96f, 0.62f, 1f),
+            new Color(1f, 0.96f, 0.62f, 1f),
+            new Color(0.42f, 0.89f, 0.65f, 1f),
+            new Color(0.42f, 0.89f, 0.65f, 1f));
+
+        countdownMat = new Material(text.fontSharedMaterial);
+        countdownMat.SetColor(ShaderUtilities.ID_OutlineColor, new Color(0.18039216f, 0.11764706f, 0.23137255f, 1f));
+        countdownMat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.24f);
+        countdownMat.EnableKeyword(ShaderUtilities.Keyword_Outline);
+        countdownMat.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+        countdownMat.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0.18f, 0.12f, 0.23f, 0.32f));
+        countdownMat.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f);
+        countdownMat.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.35f);
+        countdownMat.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.2f);
+        countdownMat.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.25f);
+        text.fontMaterial = countdownMat;
+        text.extraPadding = true;
+        text.UpdateMeshPadding();
     }
 
     // 마지막 warningSeconds초는 빨갛게, 1초마다 톡. tickSoundSeconds초부터는 째깍 소리도
@@ -168,6 +340,28 @@ public class Game_GamePanel : MonoBehaviour
         GameManager game = GameManager.Instance;
         bool warning = seconds > 0 && seconds <= warningSeconds && game != null && game.IsPlaying;
         txt_timer.color = warning ? warningColor : timerColor;
+
+        if (timerFill != null)
+        {
+            float maxTime = game != null && game.MaxGameTime > 0f ? game.MaxGameTime : GameRules.MatchDuration;
+            float ratio = Mathf.Clamp01(remainingTime / Mathf.Max(1f, maxTime));
+            Color fillTarget = warning ? warningFillColor : (ratio <= 0.25f ? midFillColor : normalFillColor);
+            DOTween.Kill(timerFill);
+            if (game != null && game.IsPlaying && remainingTime > 0f)
+            {
+                float nextRatio = Mathf.Clamp01(Mathf.Max(0f, remainingTime - 1f) / Mathf.Max(1f, maxTime));
+                timerFill.fillAmount = ratio;
+                DOTween.To(() => timerFill.fillAmount, v => timerFill.fillAmount = v, nextRatio, 0.95f)
+                    .SetEase(Ease.Linear)
+                    .SetTarget(timerFill);
+            }
+            else
+            {
+                timerFill.fillAmount = ratio;
+            }
+            timerFill.color = fillTarget;
+        }
+
         if (!warning) return;
 
         txt_timer.rectTransform.DOKill(true);
@@ -230,11 +424,13 @@ public class Game_GamePanel : MonoBehaviour
         return DOTween.ToAlpha(() => txt_warning.color, color => txt_warning.color = color, alpha, duration).SetEase(Ease.Linear);
     }
 
-    private TMP_Text FindChild(string childName)
+    private TMP_Text FindChild(string childName) => FindComponent<TMP_Text>(childName);
+
+    private T FindComponent<T>(string childName) where T : Component
     {
-        foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
+        foreach (T component in GetComponentsInChildren<T>(true))
         {
-            if (text.name == childName) return text;
+            if (component.name == childName) return component;
         }
         return null;
     }

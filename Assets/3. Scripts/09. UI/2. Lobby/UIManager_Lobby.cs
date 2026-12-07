@@ -11,7 +11,7 @@ public class UIManager_Lobby : Singleton<UIManager_Lobby>
     [SerializeField] private Button btn_quit;     // QuitPanel 띄움
     [SerializeField] private Button btn_help;     // HelpPanel 띄움
     [SerializeField] private Button btn_option;   // OptionPanel 띄움
-    [SerializeField] private Button btn_playerList;   // 접속자 목록(PlayerListPanel)을 켜고 끔
+    [SerializeField] private Button btn_playerList;   // 접속자 목록(Lobby_PlayerListPanel)을 켜고 끔
 
     [Header("패널")]
     [SerializeField] private GameObject Panel_MainMenu;

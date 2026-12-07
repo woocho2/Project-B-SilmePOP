@@ -48,9 +48,13 @@ public sealed class RoomInfo
     public RoomState state;
     public int seed;
     public int targetSum;
+    public bool randomTargetSum;    // true면 매 판 시작할 때마다 10 ~ 15 중 랜덤으로 정함
     public long startAt;            // 대기실 카운트다운(5초)이 끝나고 게임 씬으로 넘어가는 서버 시각
     public long playAt;             // 모두 게임 씬에 모인 뒤 3, 2, 1을 시작하는 서버 시각. 0이면 아직 기다리는 중
     public SlotInfo[] slots;
+
+    public bool IsRandomTargetSum => randomTargetSum || !GameRules.IsFixedTargetSum(targetSum);
+    public string TargetSumLabel => IsRandomTargetSum ? "랜덤" : targetSum.ToString();
 
     public int PlayerCount
     {

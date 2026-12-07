@@ -82,7 +82,13 @@ public class UIManager_Game : Singleton<UIManager_Game>
     // 뽑기 끝: 목표 점수 슬라임을 게임 화면의 시간 글자 위로 보내고, 뽑기 화면을 닫고 3, 2, 1
     private void OnReadyFinished()
     {
-        if (gamePanel != null) readyPanel.SendTargetSlime(gamePanel.TimerRect);
+        if (gamePanel != null)
+        {
+            readyPanel.SendTargetSlime(
+                gamePanel.TargetAnchor,
+                gamePanel.HasDedicatedTargetDock,
+                gamePanel.NotifyTargetSlimeDocked);
+        }
         PanelTransition.Hide(Panel_Ready);
         PlayCountdown();
     }

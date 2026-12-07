@@ -40,4 +40,13 @@ public sealed class MatchSettings
         int targetSum = new GameRandom(seed).Next(GameRules.MinTargetSum, GameRules.MaxTargetSum + 1);
         return new MatchSettings(seed, targetSum, startAt, slotCount);
     }
+
+    // 방장이 방 만들 때 고른 목표 합(10 ~ 15)을 그대로 사용. 범위 밖이면 최소값(10)으로 보정.
+    public static MatchSettings CreateNew(long startAt, int slotCount, int seed, int targetSum)
+    {
+        int clamped = targetSum >= GameRules.MinTargetSum && targetSum <= GameRules.MaxTargetSum
+            ? targetSum
+            : GameRules.MinTargetSum;
+        return new MatchSettings(seed, clamped, startAt, slotCount);
+    }
 }

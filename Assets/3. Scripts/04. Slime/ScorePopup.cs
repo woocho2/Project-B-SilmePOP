@@ -30,7 +30,7 @@ public static class ScorePopup
         text.color = score < 0 ? MinusColor : score == 0 ? ZeroColor : big ? BigColor : NormalColor;
         text.fontSize = big ? size * 1.4f : size;
         text.outlineWidth = 0.25f;
-        text.outlineColor = new Color32(60, 40, 20, 255);
+        text.outlineColor = new Color32(46, 30, 59, 255);
 
         MeshRenderer renderer = text.GetComponent<MeshRenderer>();
         if (sortingSource != null) renderer.sortingLayerID = sortingSource.sortingLayerID;

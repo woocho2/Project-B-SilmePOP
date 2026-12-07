@@ -87,12 +87,12 @@ public class SkillManager : Singleton<SkillManager>
         Game_GamePanel gamePanel = FindAnyObjectByType<Game_GamePanel>(FindObjectsInactive.Include);
         for (int i = 0; i < SlotCount; i++)
         {
-            if (slotIcons[i] == null) slotIcons[i] = FindByName<Image>($"Skill_item{i + 1}");
-            if (usesTexts[i] == null) usesTexts[i] = FindByName<TMP_Text>($"txt_item{i + 1}");
+            if (slotIcons[i] == null) slotIcons[i] = FindByName<Image>($"SkillSlot_{i + 1}") ?? FindByName<Image>($"Skill_item{i + 1}");
+            if (usesTexts[i] == null) usesTexts[i] = FindByName<TMP_Text>($"Txt_SkillUses{i + 1}") ?? FindByName<TMP_Text>($"txt_item{i + 1}");
             if (SlotCount != 1 || gamePanel == null) continue;
 
-            if (slotIcons[i] == null) slotIcons[i] = FindChildByName<Image>(gamePanel.transform, "Item");
-            if (usesTexts[i] == null) usesTexts[i] = FindChildByName<TMP_Text>(gamePanel.transform, "txt_item");
+            if (slotIcons[i] == null) slotIcons[i] = FindChildByName<Image>(gamePanel.transform, "SkillSlot_1") ?? FindChildByName<Image>(gamePanel.transform, "Item");
+            if (usesTexts[i] == null) usesTexts[i] = FindChildByName<TMP_Text>(gamePanel.transform, "Txt_SkillUses") ?? FindChildByName<TMP_Text>(gamePanel.transform, "txt_item");
         }
         if (slotIcons[0] == null) Debug.LogWarning("SkillManager: 게임 화면의 아이템 칸(Skill_item1 또는 게임 패널의 Item)을 찾지 못했습니다.");
     }
@@ -111,8 +111,8 @@ public class SkillManager : Singleton<SkillManager>
     {
         for (int i = SlotCount; ; i++)
         {
-            Image icon = i < slotIcons.Length && slotIcons[i] != null ? slotIcons[i] : FindByName<Image>($"Skill_item{i + 1}");
-            TMP_Text uses = i < usesTexts.Length && usesTexts[i] != null ? usesTexts[i] : FindByName<TMP_Text>($"txt_item{i + 1}");
+            Image icon = i < slotIcons.Length && slotIcons[i] != null ? slotIcons[i] : (FindByName<Image>($"SkillSlot_{i + 1}") ?? FindByName<Image>($"Skill_item{i + 1}"));
+            TMP_Text uses = i < usesTexts.Length && usesTexts[i] != null ? usesTexts[i] : (FindByName<TMP_Text>($"Txt_SkillUses{i + 1}") ?? FindByName<TMP_Text>($"txt_item{i + 1}"));
             if (icon == null && uses == null) return;
 
             if (icon != null) icon.gameObject.SetActive(false);

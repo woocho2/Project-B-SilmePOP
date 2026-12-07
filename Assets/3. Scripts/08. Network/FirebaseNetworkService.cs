@@ -345,7 +345,8 @@ public sealed class FirebaseNetworkService : INetworkService
 
             if (previous != null && previous.state == RoomState.Waiting && room.state == RoomState.Playing)
             {
-                MatchStarting?.Invoke(new MatchSettings(room.seed, room.targetSum, room.startAt, room.PlayerCount));
+                int targetSum = GameRules.IsFixedTargetSum(room.targetSum) ? room.targetSum : GameRules.MinTargetSum;
+                MatchStarting?.Invoke(new MatchSettings(room.seed, targetSum, room.startAt, room.PlayerCount));
             }
             if (previous != null && previous.hostUid != room.hostUid)
             {
@@ -401,10 +402,21 @@ public sealed class FirebaseNetworkService : INetworkService
 
     public void CreateRoom(string roomName, int maxPlayers, Action<RoomInfo> onDone)
     {
+        CreateRoom(roomName, maxPlayers, GameRules.RandomTargetSum, onDone);
+    }
+
+    public void CreateRoom(string roomName, int maxPlayers, int targetSum, Action<RoomInfo> onDone)
+    {
         if (me == null) { Fail("먼저 로그인하세요."); onDone?.Invoke(null); return; }
         if (maxPlayers < 1 || maxPlayers > GameRules.MaxPlayers)
         {
             Fail($"인원은 1 ~ {GameRules.MaxPlayers}명이어야 합니다.");
+            onDone?.Invoke(null);
+            return;
+        }
+        if (!GameRules.IsValidRoomTargetSum(targetSum))
+        {
+            Fail($"목표 합은 랜덤 또는 {GameRules.MinTargetSum} ~ {GameRules.MaxTargetSum}이어야 합니다.");
             onDone?.Invoke(null);
             return;
         }
@@ -416,6 +428,8 @@ public sealed class FirebaseNetworkService : INetworkService
             roomName = roomName,
             hostUid = me.uid,
             maxPlayers = maxPlayers,
+            targetSum = targetSum,
+            randomTargetSum = targetSum == GameRules.RandomTargetSum,
             state = RoomState.Waiting,
             slots = new SlotInfo[GameRules.MaxPlayers]
         };
@@ -431,6 +445,65 @@ public sealed class FirebaseNetworkService : INetworkService
             room.roomId = roomId;
             EnterRoom(room);
             onDone?.Invoke(room.Clone());
+        });
+    }
+
+    public void UpdateRoomSettings(string roomName, int maxPlayers, int targetSum, Action<bool> onDone)
+    {
+        if (!IsHostOf(currentRoom)) { Fail("방장만 방 설정을 바꿀 수 있습니다."); onDone?.Invoke(false); return; }
+        if (currentRoom.state != RoomState.Waiting) { Fail("대기 중일 때만 방 설정을 바꿀 수 있습니다."); onDone?.Invoke(false); return; }
+        if (string.IsNullOrWhiteSpace(roomName)) { Fail("방 제목을 입력하세요."); onDone?.Invoke(false); return; }
+        if (maxPlayers < 1 || maxPlayers > GameRules.MaxPlayers)
+        {
+            Fail($"인원은 1 ~ {GameRules.MaxPlayers}명이어야 합니다.");
+            onDone?.Invoke(false);
+            return;
+        }
+        if (!GameRules.IsValidRoomTargetSum(targetSum))
+        {
+            Fail($"목표 합은 랜덤 또는 {GameRules.MinTargetSum} ~ {GameRules.MaxTargetSum}이어야 합니다.");
+            onDone?.Invoke(false);
+            return;
+        }
+
+        string trimmedName = roomName.Trim();
+        bool isRandom = targetSum == GameRules.RandomTargetSum;
+        string reason = null;
+        client.Transaction("rooms/" + currentRoomId, current =>
+        {
+            if (current == null) { reason = "방을 찾을 수 없습니다."; return FirebaseRestClient.Abort; }
+            Dictionary<string, object> node = (Dictionary<string, object>)FirebaseData.Normalize(current);
+            RoomInfo room = FirebaseData.ToRoom(currentRoomId, node);
+            if (room.hostUid != me.uid) { reason = "방장만 방 설정을 바꿀 수 있습니다."; return FirebaseRestClient.Abort; }
+            if (room.state != RoomState.Waiting) { reason = "대기 중일 때만 방 설정을 바꿀 수 있습니다."; return FirebaseRestClient.Abort; }
+
+            for (int i = maxPlayers; i < room.slots.Length; i++)
+            {
+                if (room.slots[i].kind == SlotKind.Human)
+                {
+                    reason = $"{i + 1}번 자리에 플레이어가 있어 인원을 줄일 수 없습니다.";
+                    return FirebaseRestClient.Abort;
+                }
+            }
+
+            Dictionary<string, object> slotsNode = ChildOrCreate(node, "slots");
+            for (int i = maxPlayers; i < room.slots.Length; i++)
+            {
+                if (room.slots[i].kind == SlotKind.Ai)
+                {
+                    slotsNode[i.ToString()] = FirebaseData.FromSlot(new SlotInfo { kind = SlotKind.Empty });
+                }
+            }
+
+            node["roomName"] = trimmedName;
+            node["maxPlayers"] = maxPlayers;
+            node["targetSum"] = targetSum;
+            node["randomTargetSum"] = isRandom;
+            return node;
+        }, (ok, _) =>
+        {
+            if (!ok) Fail(reason ?? "방 설정을 바꾸지 못했습니다.");
+            onDone?.Invoke(ok);
         });
     }
 
@@ -542,7 +615,7 @@ public sealed class FirebaseNetworkService : INetworkService
             });
         }, (ok, value) =>
         {
-            // 실패를 알려야 화면(RoomPanel)이 토글을 실제 상태로 되돌림
+            // 실패를 알려야 화면(Room_RoomPanel)이 토글을 실제 상태로 되돌림
             if (humanThere) Fail("사람이 있는 자리에는 AI를 넣을 수 없습니다.");
             else if (!ok) Fail("AI를 넣지 못했습니다. 다시 시도해 주세요.");
         });
@@ -568,7 +641,9 @@ public sealed class FirebaseNetworkService : INetworkService
         if (!IsHostOf(currentRoom) || currentRoom.state != RoomState.Waiting) return;
 
         long startAt = ServerNow + (long)(GameRules.StartDelay * 1000f);
-        MatchSettings settings = MatchSettings.CreateNew(startAt, currentRoom.PlayerCount);
+        MatchSettings settings = currentRoom.IsRandomTargetSum
+            ? MatchSettings.CreateNew(startAt, currentRoom.PlayerCount)
+            : MatchSettings.CreateNew(startAt, currentRoom.PlayerCount, GameRandom.NewSeed(), currentRoom.targetSum);
 
         Dictionary<string, object> scores = new Dictionary<string, object>();
         for (int i = 0; i < currentRoom.slots.Length; i++)
@@ -641,6 +716,7 @@ public sealed class FirebaseNetworkService : INetworkService
             { "finalBoards", null },
             { "left", null }
         };
+        if (currentRoom.randomTargetSum) changes["targetSum"] = GameRules.RandomTargetSum;
         // 대전·결과 중에 나간 사람의 자리를 비움
         object node = FirebaseData.Get(roomsTree, currentRoomId);
         for (int i = 0; i < currentRoom.slots.Length; i++)

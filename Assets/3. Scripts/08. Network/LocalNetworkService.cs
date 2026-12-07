@@ -103,6 +103,11 @@ public sealed class LocalNetworkService : INetworkService
 
     public void CreateRoom(string roomName, int maxPlayers, Action<RoomInfo> onDone)
     {
+        CreateRoom(roomName, maxPlayers, GameRules.RandomTargetSum, onDone);
+    }
+
+    public void CreateRoom(string roomName, int maxPlayers, int targetSum, Action<RoomInfo> onDone)
+    {
         if (me == null)
         {
             ErrorOccurred?.Invoke("먼저 로그인하세요.");
@@ -115,6 +120,12 @@ public sealed class LocalNetworkService : INetworkService
             onDone?.Invoke(null);
             return;
         }
+        if (!GameRules.IsValidRoomTargetSum(targetSum))
+        {
+            ErrorOccurred?.Invoke($"목표 합은 랜덤 또는 {GameRules.MinTargetSum} ~ {GameRules.MaxTargetSum}이어야 합니다.");
+            onDone?.Invoke(null);
+            return;
+        }
 
         if (room != null) LeaveRoom();
 
@@ -124,6 +135,8 @@ public sealed class LocalNetworkService : INetworkService
             roomName = roomName,
             hostUid = me.uid,
             maxPlayers = maxPlayers,
+            targetSum = targetSum,
+            randomTargetSum = targetSum == GameRules.RandomTargetSum,
             state = RoomState.Waiting,
             slots = new SlotInfo[GameRules.MaxPlayers]
         };
@@ -135,6 +148,60 @@ public sealed class LocalNetworkService : INetworkService
 
         PublishRoom();
         onDone?.Invoke(room.Clone());
+    }
+
+    public void UpdateRoomSettings(string roomName, int maxPlayers, int targetSum, Action<bool> onDone)
+    {
+        if (me == null || room == null || room.hostUid != me.uid)
+        {
+            ErrorOccurred?.Invoke("방장만 방 설정을 바꿀 수 있습니다.");
+            onDone?.Invoke(false);
+            return;
+        }
+        if (room.state != RoomState.Waiting)
+        {
+            ErrorOccurred?.Invoke("대기 중일 때만 방 설정을 바꿀 수 있습니다.");
+            onDone?.Invoke(false);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(roomName))
+        {
+            ErrorOccurred?.Invoke("방 제목을 입력하세요.");
+            onDone?.Invoke(false);
+            return;
+        }
+        if (maxPlayers < 1 || maxPlayers > GameRules.MaxPlayers)
+        {
+            ErrorOccurred?.Invoke($"인원은 1 ~ {GameRules.MaxPlayers}명이어야 합니다.");
+            onDone?.Invoke(false);
+            return;
+        }
+        if (!GameRules.IsValidRoomTargetSum(targetSum))
+        {
+            ErrorOccurred?.Invoke($"목표 합은 랜덤 또는 {GameRules.MinTargetSum} ~ {GameRules.MaxTargetSum}이어야 합니다.");
+            onDone?.Invoke(false);
+            return;
+        }
+        for (int i = maxPlayers; i < room.slots.Length; i++)
+        {
+            if (room.slots[i].kind == SlotKind.Human)
+            {
+                ErrorOccurred?.Invoke($"{i + 1}번 자리에 플레이어가 있어 인원을 줄일 수 없습니다.");
+                onDone?.Invoke(false);
+                return;
+            }
+        }
+        for (int i = maxPlayers; i < room.slots.Length; i++)
+        {
+            if (room.slots[i].kind == SlotKind.Ai) room.slots[i] = new SlotInfo { kind = SlotKind.Empty };
+        }
+
+        room.roomName = roomName.Trim();
+        room.maxPlayers = maxPlayers;
+        room.targetSum = targetSum;
+        room.randomTargetSum = targetSum == GameRules.RandomTargetSum;
+        PublishRoom();
+        onDone?.Invoke(true);
     }
 
     public void JoinRoom(string roomId, Action<RoomInfo> onDone)
@@ -206,7 +273,9 @@ public sealed class LocalNetworkService : INetworkService
         if (room == null || room.state != RoomState.Waiting) return;
 
         long startAt = ServerNow + (long)(GameRules.StartDelay * 1000f);
-        MatchSettings settings = MatchSettings.CreateNew(startAt, room.PlayerCount);
+        MatchSettings settings = room.IsRandomTargetSum
+            ? MatchSettings.CreateNew(startAt, room.PlayerCount)
+            : MatchSettings.CreateNew(startAt, room.PlayerCount, GameRandom.NewSeed(), room.targetSum);
         room.seed = settings.Seed;
         room.targetSum = settings.TargetSum;
         room.startAt = settings.StartAt;
@@ -285,6 +354,7 @@ public sealed class LocalNetworkService : INetworkService
 
         room.state = RoomState.Waiting;
         room.playAt = 0;
+        if (room.randomTargetSum) room.targetSum = GameRules.RandomTargetSum;
         scores.Clear();
         PublishRoom();
         PublishScores();

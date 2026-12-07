@@ -12,7 +12,6 @@ public class DragManager : Singleton<DragManager>
     private Vector2 startPosWorld;
     private bool isDragging = false;
     private Sequence aiDrag;   // 자동 플레이(AiAutoPlay)에서 AI가 끄는 중
-    private Tween missShake;   // 합이 틀렸을 때 상자가 흔들리는 중
 
     private void Start()
     {
@@ -47,7 +46,6 @@ public class DragManager : Singleton<DragManager>
         // 1. 드래그 시작
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
-            KillMissShake();
             isDragging = true;
 
             Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
@@ -76,42 +74,19 @@ public class DragManager : Singleton<DragManager>
             isDragging = false;
 
             Vector2 endPosWorld = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-            HideBox(EvaluateDrag(startPosWorld, endPosWorld));
+            EvaluateDrag(startPosWorld, endPosWorld);
+            HideBox();
         }
     }
 
-    // 놓은 뒤 상자 치우기. 합이 틀렸으면 빨간 강조가 남은 채로 좌우로 흔들린 뒤 사라짐.
-    private void HideBox(bool missed)
+    // 놓은 뒤 상자 치우기.
+    private void HideBox()
     {
-        if (currentDragBox == null) return;
-        if (!missed)
-        {
-            currentDragBox.SetActive(false);
-            return;
-        }
-
-        KillMissShake();
-        Transform box = currentDragBox.transform;
-        Vector3 home = box.position;
-        missShake = box.DOShakePosition(0.28f, new Vector3(0.12f, 0f, 0f), 30, 0f, false, true)
-            .OnComplete(() =>
-            {
-                missShake = null;
-                box.position = home;
-                currentDragBox.SetActive(false);
-            })
-            .SetLink(gameObject);
+        if (currentDragBox != null) currentDragBox.SetActive(false);
     }
 
-    private void KillMissShake()
-    {
-        if (missShake == null) return;
-        missShake.Kill();
-        missShake = null;
-    }
-
-    // 놓는 순간의 판 기준으로 판정. 트리거 목록은 강조용이라 빠르게 끌면 놓칠 수 있어 쓰지 않음. 합이 틀렸으면 true.
-    private bool EvaluateDrag(Vector2 start, Vector2 end)
+    // 놓는 순간의 판 기준으로 판정. 트리거 목록은 강조용이라 빠르게 끌면 놓칠 수 있어 쓰지 않음.
+    private void EvaluateDrag(Vector2 start, Vector2 end)
     {
         Vector2 center = (start + end) / 2f;
         Vector2 size = new Vector2(Mathf.Abs(start.x - end.x), Mathf.Abs(start.y - end.y));
@@ -122,20 +97,20 @@ public class DragManager : Singleton<DragManager>
             SlimeController view = hit.GetComponent<SlimeController>();
             if (view != null) cells.Add(view.Cell);
         }
-        return EvaluateCells(cells);
+        EvaluateCells(cells);
     }
 
-    // 이 칸들을 끌어서 놓은 것과 같음: 합이 맞으면 터뜨리고 점수(+점수 글자), 아니면 실패 소리. 합이 틀렸으면 true.
-    private bool EvaluateCells(List<int> cells)
+    // 이 칸들을 끌어서 놓은 것과 같음: 합이 맞으면 터뜨리고 점수(+점수 글자), 아니면 실패 소리.
+    private void EvaluateCells(List<int> cells)
     {
         GameManager game = GameManager.Instance;
         List<BoardSlime> slimes = game.Board.GetSlimesInCells(cells);
-        if (slimes.Count == 0) return false;
+        if (slimes.Count == 0) return;
 
         if (MatchFinder.SumNumbers(slimes) != game.TargetSum)
         {
             SoundManager.Play(SoundEffect.Miss);
-            return true;
+            return;
         }
 
         int score = ScoreCalculator.Calculate(slimes, game.TargetSum);
@@ -144,7 +119,6 @@ public class DragManager : Singleton<DragManager>
         if (SlimeManager.Instance != null) SlimeManager.Instance.ShowScore(AnchorCells(slimes), score);
         game.AddScore(score);
         game.CheckForMoves();
-        return false;
     }
 
     private static IEnumerable<int> AnchorCells(List<BoardSlime> slimes)
@@ -175,7 +149,8 @@ public class DragManager : Singleton<DragManager>
             .OnComplete(() =>
             {
                 aiDrag = null;
-                HideBox(EvaluateCells(rect.GetCells()));
+                EvaluateCells(rect.GetCells());
+                HideBox();
                 onDone?.Invoke();
             })
             .SetLink(gameObject);
@@ -205,7 +180,6 @@ public class DragManager : Singleton<DragManager>
     private void CancelDrag()
     {
         isDragging = false;
-        KillMissShake();
         if (aiDrag != null)
         {
             aiDrag.Kill();   // 놓지 않고 그만둠 (판정 없음)
