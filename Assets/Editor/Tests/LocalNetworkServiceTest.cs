@@ -193,6 +193,46 @@ public class LocalNetworkServiceTest
     }
 
     [Test]
+    public void CreateRoom_PreservesSelectedTargetSum_AndRejectsOutOfRange()
+    {
+        LocalNetworkService service = SignedIn();
+        RoomInfo rejected = new RoomInfo();
+        service.CreateRoom("방", GameRules.MaxPlayers, GameRules.MinTargetSum - 1, result => rejected = result);
+        Assert.IsNull(rejected);
+
+        RoomInfo room = null;
+        MatchSettings settings = null;
+        service.MatchStarting += result => settings = result;
+        service.CreateRoom("방", GameRules.MaxPlayers, 13, result => room = result);
+
+        Assert.AreEqual(13, room.targetSum);
+        Assert.IsFalse(room.randomTargetSum);
+        service.StartMatch();
+        Assert.AreEqual(13, settings.TargetSum);
+        Assert.AreEqual(13, room.targetSum);
+
+        RoomInfo randomRoom = null;
+        service.RoomChanged += result => randomRoom = result;
+        service.CreateRoom("랜덤방", GameRules.MaxPlayers, GameRules.RandomTargetSum, result => randomRoom = result);
+        Assert.IsTrue(randomRoom.randomTargetSum);
+        Assert.IsTrue(randomRoom.IsRandomTargetSum);
+        service.StartMatch();
+        Assert.That(settings.TargetSum, Is.InRange(GameRules.MinTargetSum, GameRules.MaxTargetSum));
+        service.ReturnToRoom();
+        Assert.IsTrue(randomRoom.IsRandomTargetSum);
+
+        bool updated = false;
+        service.AddAi(3, AiDifficulty.Easy);
+        service.UpdateRoomSettings("바뀐 방", 2, 14, ok => updated = ok);
+        Assert.IsTrue(updated);
+        Assert.AreEqual("바뀐 방", randomRoom.roomName);
+        Assert.AreEqual(2, randomRoom.maxPlayers);
+        Assert.AreEqual(14, randomRoom.targetSum);
+        Assert.IsFalse(randomRoom.randomTargetSum);
+        Assert.AreEqual(SlotKind.Empty, randomRoom.slots[3].kind);
+    }
+
+    [Test]
     public void AddAi_RefusesHumanSlot_AndChangesDifficultyOnAiSlot()
     {
         LocalNetworkService service = SignedIn();

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 룸 씬 (과제의 Room Scene). 화면 위 버튼(종료·옵션)과 겹쳐 뜨는 팝업, 씬 이동만 맡음.
-// 방 정보·참가자 카드·나가기 버튼은 RoomPanel, 방 채팅은 ChatPanel(Channel = Room)이 함.
+// 방 정보·참가자 카드·나가기 버튼은 Room_RoomPanel, 방 채팅은 ChatPanel(Channel = Room)이 함.
 // 씬 이동: 방에서 빠지면(나가기, 방이 없어짐) 로비, 접속이 끊기면 로그인, 방장이 시작하면 5초 세고 게임.
 public class UIManager_Room : Singleton<UIManager_Room>
 {
@@ -85,14 +85,16 @@ public class UIManager_Room : Singleton<UIManager_Room>
     {
         NetworkManager network = NetworkManager.Instance;
         float remaining = Mathf.Max(0f, (settings.StartAt - network.ServerNow) / 1000f);
-        int from = Mathf.Min(Mathf.RoundToInt(GameRules.StartDelay), Mathf.FloorToInt(remaining));
+        int from = Mathf.Clamp(Mathf.CeilToInt(remaining), 1, Mathf.RoundToInt(GameRules.StartDelay));
 
         startCountdown?.Kill();
         startCountdown = DOTween.Sequence().SetUpdate(true);
         for (int seconds = from; seconds >= 1; seconds--)
         {
+            float delay = Mathf.Max(0f, remaining - seconds);
             string message = $"{seconds}초뒤 게임이 시작합니다.....";
-            startCountdown.InsertCallback(remaining - seconds, () => network.ShowSystemMessage(ChatChannel.Room, message));
+            if (delay <= 0.01f) network.ShowSystemMessage(ChatChannel.Room, message);
+            else startCountdown.InsertCallback(delay, () => network.ShowSystemMessage(ChatChannel.Room, message));
         }
         startCountdown.InsertCallback(remaining, () =>
         {

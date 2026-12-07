@@ -296,11 +296,27 @@ public class NetworkManager : Singleton<NetworkManager>
     // 방 이름이 비어 있으면 "닉네임의 방". 너무 길면 자름.
     public void CreateRoom(string roomName, int maxPlayers, Action<RoomInfo> onDone = null)
     {
-        string trimmed = string.IsNullOrWhiteSpace(roomName) ? "" : roomName.Trim();
-        if (trimmed.Length == 0 && CurrentUser != null) trimmed = $"{CurrentUser.nickname}의 방";
-        if (trimmed.Length > GameRules.RoomNameMaxLength) trimmed = trimmed.Substring(0, GameRules.RoomNameMaxLength);
+        CreateRoom(roomName, maxPlayers, GameRules.RandomTargetSum, onDone);
+    }
 
-        service.CreateRoom(trimmed, maxPlayers, room => Post(() => onDone?.Invoke(room)));
+    public void CreateRoom(string roomName, int maxPlayers, int targetSum, Action<RoomInfo> onDone = null)
+    {
+        string trimmed = TrimRoomName(roomName, fallbackToNickname: true);
+        service.CreateRoom(trimmed, maxPlayers, targetSum, room => Post(() => onDone?.Invoke(room)));
+    }
+
+    public void UpdateRoomSettings(string roomName, int maxPlayers, int targetSum, Action<bool> onDone = null)
+    {
+        string trimmed = TrimRoomName(roomName, fallbackToNickname: false);
+        service.UpdateRoomSettings(trimmed, maxPlayers, targetSum, ok => Post(() => onDone?.Invoke(ok)));
+    }
+
+    private string TrimRoomName(string roomName, bool fallbackToNickname)
+    {
+        string trimmed = string.IsNullOrWhiteSpace(roomName) ? "" : roomName.Trim();
+        if (trimmed.Length == 0 && fallbackToNickname && CurrentUser != null) trimmed = $"{CurrentUser.nickname}의 방";
+        if (trimmed.Length > GameRules.RoomNameMaxLength) trimmed = trimmed.Substring(0, GameRules.RoomNameMaxLength);
+        return trimmed;
     }
 
     public void JoinRoom(string roomId, Action<RoomInfo> onDone = null)

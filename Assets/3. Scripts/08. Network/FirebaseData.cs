@@ -180,6 +180,7 @@ public static class FirebaseData
             { "state", (int)room.state },
             { "seed", room.seed },
             { "targetSum", room.targetSum },
+            { "randomTargetSum", room.randomTargetSum },
             { "startAt", room.startAt },
             { "playAt", room.playAt },
             { "slots", slots }
@@ -197,6 +198,7 @@ public static class FirebaseData
             state = (RoomState)Int(node, "state"),
             seed = Int(node, "seed"),
             targetSum = Int(node, "targetSum"),
+            randomTargetSum = Bool(node, "randomTargetSum"),
             startAt = Long(node, "startAt"),
             playAt = Long(node, "playAt"),
             slots = new SlotInfo[GameRules.MaxPlayers]

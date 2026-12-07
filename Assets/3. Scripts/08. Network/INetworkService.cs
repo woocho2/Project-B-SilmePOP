@@ -35,6 +35,8 @@ public interface INetworkService
 
     // 방 만들기와 들어가기. 실패하면 onDone(null)과 ErrorOccurred.
     void CreateRoom(string roomName, int maxPlayers, Action<RoomInfo> onDone);
+    void CreateRoom(string roomName, int maxPlayers, int targetSum, Action<RoomInfo> onDone);
+    void UpdateRoomSettings(string roomName, int maxPlayers, int targetSum, Action<bool> onDone);
     void JoinRoom(string roomId, Action<RoomInfo> onDone);
     void LeaveRoom();
 

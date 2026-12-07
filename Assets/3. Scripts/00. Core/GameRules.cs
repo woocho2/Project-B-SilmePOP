@@ -17,6 +17,10 @@ public static class GameRules
     public const int SkillsPerMatch = 1;         // 6종 중 판마다 뽑는 아이템 수 (모두 같은 것). 3개는 숫자 지우느라 쓸 여유가 없어 1개로
     public const int MinTargetSum = 10;
     public const int MaxTargetSum = 15;          // 10 ~ 15 (둘 다 포함)
+    public const int RandomTargetSum = 0;        // 0이면 매 판 10 ~ 15 중 랜덤
+
+    public static bool IsFixedTargetSum(int targetSum) => targetSum >= MinTargetSum && targetSum <= MaxTargetSum;
+    public static bool IsValidRoomTargetSum(int targetSum) => targetSum == RandomTargetSum || IsFixedTargetSum(targetSum);
 
     // ── 특수 슬라임 출현 수 (기획 [4-2]). 나머지는 기본 ─────────
     public const int KingCount = 2;

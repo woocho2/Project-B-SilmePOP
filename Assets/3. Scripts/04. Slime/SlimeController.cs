@@ -16,30 +16,18 @@ public class SlimeController : MonoBehaviour
 
     private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
     private static readonly int OutlineUVRectId = Shader.PropertyToID("_SpriteUVRect");
-    private static readonly int CostumeInkId = Shader.PropertyToID("_CostumeInk");
     private MaterialPropertyBlock outlineBlock;
     private Sprite outlineSprite;
     private Vector4 outlineUVRect = new Vector4(0f, 0f, 1f, 1f);
 
     [Header("슬라임 그림")]
-    [SerializeField] private SpriteRenderer rearRenderer;
     [SerializeField] private SpriteRenderer bodyRenderer;
-    [SerializeField] private SpriteRenderer headwearRenderer;
-
-    [Serializable]
-    private struct SlimeAppearance
-    {
-        public Sprite Rear;
-        [Min(0f)] public float RearInkPixels;
-        public Sprite Headwear;
-        [Min(0f)] public float HeadwearInkPixels;
-        public bool PreserveHeadwearGap;
-    }
-
-    [SerializeField] private SlimeAppearance devilAppearance;
-    [SerializeField] private SlimeAppearance angelAppearance;
-    [SerializeField] private SlimeAppearance kingAppearance;
-    [SerializeField] private SlimeAppearance jokerAppearance;
+    [SerializeField] private Sprite basicSprite;
+    [SerializeField] private Sprite devilSprite;
+    [SerializeField] private Sprite angelSprite;
+    [SerializeField] private Sprite kingSprite;
+    [SerializeField] private Sprite jokerSprite;
+    [SerializeField] private Sprite mergedSprite;
 
     private readonly Color hintColor = new Color(1f, 1f, 0f, 0.8f);
 
@@ -174,36 +162,37 @@ public class SlimeController : MonoBehaviour
 
     public void ApplyVisualSkin(Color color)
     {
-        SlimeAppearance appearance = CurrentType switch
+        Sprite targetSprite = CurrentType switch
         {
-            SlimeType.Devil => devilAppearance,
-            SlimeType.Angel => angelAppearance,
-            SlimeType.King => kingAppearance,
-            SlimeType.Joker => jokerAppearance,
-            _ => default
+            SlimeType.Devil => devilSprite,
+            SlimeType.Angel => angelSprite,
+            SlimeType.King => kingSprite,
+            SlimeType.Joker => jokerSprite,
+            SlimeType.Merged => mergedSprite,
+            _ => basicSprite
         };
 
-        if (bodyRenderer != null) bodyRenderer.color = color;
-        ApplySprite(rearRenderer, appearance.Rear, appearance.RearInkPixels);
-        ApplySprite(headwearRenderer, appearance.Headwear, appearance.HeadwearInkPixels, appearance.PreserveHeadwearGap);
+        if (bodyRenderer != null)
+        {
+            if (targetSprite != null && bodyRenderer.sprite != targetSprite)
+            {
+                bodyRenderer.sprite = targetSprite;
+                outlineSprite = null;
+            }
+            // Basic 슬라임만 플레이어 선택 색상으로 틴트하고, 특수/합체 슬라임은 고유 채색 스프라이트 유지.
+            bodyRenderer.color = CurrentType == SlimeType.Basic ? color : Color.white;
+        }
 
         if (numberText != null)
         {
-            numberText.color = GetOppositeColor(color);
+            Color plumInk = new Color(46f / 255f, 30f / 255f, 59f / 255f);
+            numberText.color = CurrentType switch
+            {
+                SlimeType.Basic => GetOppositeColor(color) == Color.black ? plumInk : Color.white,
+                SlimeType.Merged => Color.white,
+                _ => plumInk
+            };
         }
-    }
-
-    private void ApplySprite(SpriteRenderer renderer, Sprite sprite, float inkPixels, bool preserveGap = false)
-    {
-        if (renderer == null) return;
-        renderer.sprite = sprite;
-        renderer.enabled = sprite != null;
-        if (sprite == null) return;
-
-        outlineBlock ??= new MaterialPropertyBlock();
-        renderer.GetPropertyBlock(outlineBlock);
-        outlineBlock.SetVector(CostumeInkId, new Vector4(inkPixels, preserveGap ? 1f : 0f, 0f, 0f));
-        renderer.SetPropertyBlock(outlineBlock);
     }
 
     private Color GetOppositeColor(Color originalColor)

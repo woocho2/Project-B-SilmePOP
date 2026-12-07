@@ -14,6 +14,7 @@ public class GameManager : Singleton<GameManager>
     public MatchSettings Settings { get; private set; }
     public BoardModel Board { get; private set; }
     public int TargetSum => Settings != null ? Settings.TargetSum : GameRules.MinTargetSum;
+    public int EstimatedMaxScore { get; private set; } = 150;
     public int Score { get; private set; }
     public float LastScoreTime { get; private set; }   // 경기 시작 기준 경과 시간. 동점이면 먼저 도달한 쪽이 위
 
@@ -90,6 +91,7 @@ public class GameManager : Singleton<GameManager>
         Settings = IsNetworkMatch ? NetworkManager.Instance.CurrentMatch
                                   : MatchSettings.CreateNew(0L, 1, GameRandom.NewSeed());
         Board = BoardGenerator.Generate(Settings.Seed);
+        EstimatedMaxScore = ScoreEstimator.EstimateMaxScore(Board, TargetSum, new SkillSet(Settings.Seed, Settings.Skills));
         Score = 0;
         LastScoreTime = 0f;
         TargetSumChanged?.Invoke(TargetSum);

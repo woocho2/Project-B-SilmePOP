@@ -58,6 +58,7 @@ public class FirebaseDataTest
             state = RoomState.Playing,
             seed = 42,
             targetSum = 13,
+            randomTargetSum = true,
             startAt = 1793952000123L,
             slots = new SlotInfo[GameRules.MaxPlayers]
         };
@@ -71,6 +72,7 @@ public class FirebaseDataTest
         Assert.AreEqual("r1", back.roomId);
         Assert.AreEqual(3, back.maxPlayers);
         Assert.AreEqual(RoomState.Playing, back.state);
+        Assert.IsTrue(back.randomTargetSum);
         Assert.AreEqual(1793952000123L, back.startAt);
         Assert.AreEqual("#B3270B", back.slots[0].slimeColor);
         Assert.AreEqual(AiDifficulty.Hell, back.slots[2].difficulty);
