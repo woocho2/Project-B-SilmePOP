@@ -4,417 +4,827 @@
 <meta charset="utf-8">
 <title>SlimePOP 개발 문서</title>
 <link rel="stylesheet" href="doc.css">
+<style>
+  @page {
+    size: A4;
+    margin: 15mm 15mm 16mm 15mm;
+    @top-left {
+      content: "PROJECT-B · SlimePOP 개발 문서";
+      font-family: "Malgun Gothic", sans-serif;
+      font-size: 7.8pt;
+      color: #8b8f9e;
+    }
+    @top-right {
+      content: "v1.1 (2026-12-07)";
+      font-family: "Malgun Gothic", sans-serif;
+      font-size: 7.8pt;
+      color: #8b8f9e;
+    }
+    @bottom-center {
+      content: counter(page) " / " counter(pages);
+      font-family: "Malgun Gothic", sans-serif;
+      font-size: 8.2pt;
+      color: #6b7280;
+    }
+  }
+  @page :first {
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-center { content: none; }
+  }
+
+  :root {
+    --ink: #231e3d;
+    --sub: #5c6375;
+    --line: #e2e5ef;
+    --soft: #f6f7fb;
+    --accent: #1f8a78;
+    --accent-soft: #e7f6f2;
+    --indigo: #5b4ce6;
+    --indigo-soft: #f0eeff;
+  }
+
+  body {
+    font-size: 9.2pt;
+    line-height: 1.56;
+    color: var(--ink);
+  }
+
+  h2 {
+    font-size: 14.5pt;
+    margin: 0 0 3.2mm;
+    padding-bottom: 1.8mm;
+    border-bottom: 2px solid var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 2.5mm;
+  }
+  h2 .no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 6.4mm;
+    height: 6.4mm;
+    border-radius: 1.6mm;
+    background: var(--ink);
+    color: #fff;
+    font-size: 9.5pt;
+    font-weight: 700;
+    margin-right: 0.5mm;
+    flex-shrink: 0;
+  }
+  h3 {
+    font-size: 10.6pt;
+    margin: 4.5mm 0 1.8mm;
+  }
+  h3::before {
+    height: 10pt;
+    border-radius: 1px;
+  }
+
+  p { margin: 0 0 2mm; }
+  ul, ol { margin: 0 0 2mm; padding-left: 4.6mm; }
+  li { margin: 0.5mm 0; }
+
+  table {
+    margin: 1.2mm 0 3mm;
+    font-size: 8.5pt;
+  }
+  th, td {
+    padding: 1.35mm 2mm;
+  }
+  thead th {
+    background: #eef1f7;
+    color: var(--ink);
+    border-top: 1.6px solid var(--ink);
+    border-bottom: 1px solid #c3c9d8;
+  }
+  tfoot td {
+    background: #f5f7fb;
+    border-top: 1.2px solid #b9c0cc;
+    border-bottom: 1.5px solid var(--ink);
+    font-weight: 700;
+  }
+
+  code {
+    font-size: 8.1pt;
+    background: #eef1f7;
+    color: #2c2550;
+    padding: 0.2mm 1.1mm;
+    border-radius: 2px;
+  }
+
+  .formula {
+    break-inside: avoid;
+    background: #f7f8fc;
+    border: 1px solid #dce1ed;
+    border-left: 3px solid var(--ink);
+    padding: 2.2mm 3.2mm;
+    margin: 1.2mm 0 2.8mm;
+    font-size: 8.3pt;
+    line-height: 1.62;
+  }
+
+  .note, .warn {
+    break-inside: avoid;
+    border-radius: 0 3px 3px 0;
+    font-size: 8.6pt;
+    padding: 2mm 3mm;
+    margin: 1.6mm 0 2.8mm;
+  }
+
+  /* Cover */
+  .cover {
+    height: 264mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  .cover-bar {
+    height: 3mm;
+    width: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #231e3d 0%, #5b4ce6 52%, #1f8a78 100%);
+  }
+  .cover .top {
+    margin-top: 22mm;
+  }
+  .cover .kicker {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 1mm 2.8mm;
+    border-radius: 2mm;
+    font-size: 8.8pt;
+    letter-spacing: 1.2px;
+  }
+  .cover h1 {
+    font-size: 32pt;
+    margin: 4mm 0 2.5mm;
+    color: var(--ink);
+  }
+  .cover .subtitle {
+    font-size: 12.5pt;
+    color: var(--sub);
+  }
+
+  .cover-highlights {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.5mm;
+    margin: 10mm 0;
+  }
+  .hl-card {
+    border: 1px solid var(--line);
+    background: #fafbfe;
+    border-radius: 3mm;
+    padding: 3.6mm 4mm;
+    border-top: 2.5px solid var(--accent);
+  }
+  .hl-card.indigo { border-top-color: var(--indigo); }
+  .hl-card .hl-label {
+    font-size: 7.8pt;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 0.8mm;
+  }
+  .hl-card.indigo .hl-label { color: var(--indigo); }
+  .hl-card .hl-title {
+    font-size: 10.6pt;
+    font-weight: 700;
+    margin-bottom: 1mm;
+    color: var(--ink);
+  }
+  .hl-card .hl-desc {
+    font-size: 8.4pt;
+    color: var(--sub);
+    line-height: 1.48;
+  }
+
+  .cover .grid {
+    border-top: 2px solid var(--ink);
+    padding-top: 4mm;
+  }
+  .cover .grid div {
+    padding: 1.6mm 0;
+    font-size: 9pt;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 0.2mm 1.6mm;
+    border-radius: 2px;
+    font-size: 7.4pt;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+  .b-pure { background: var(--accent-soft); color: #166a5c; }
+  .b-unity { background: var(--indigo-soft); color: #4739c2; }
+  .b-net { background: #e8f1fc; color: #2460a7; }
+  .b-dev { background: #f1f2f6; color: #565e6d; }
+
+  /* Architecture split highlight */
+  .layers { gap: 1.3mm; margin: 1.6mm 0 2.6mm; }
+  .layers .box.pure { background: #f4fbf9; border-color: #bfe4dc; }
+  .layers .lab.pure { background: var(--accent); }
+  .split-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+    margin-top: 2mm;
+    break-inside: avoid;
+  }
+  .split-card {
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 2.6mm 3.2mm;
+    background: #fafbfe;
+    font-size: 8.4pt;
+  }
+  .split-card.pure { border-top: 2.5px solid var(--accent); background: #f7fcfa; }
+  .split-card.unity { border-top: 2.5px solid var(--indigo); background: #f9f8ff; }
+  .split-card h4 {
+    margin: 0 0 1.2mm;
+    font-size: 9.2pt;
+    color: var(--ink);
+  }
+  .split-card ul { margin: 0; padding-left: 4.2mm; }
+  .split-card li { margin: 0.4mm 0; }
+
+  /* Two-column Network DB + Disconnect */
+  .two-tight {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 4mm;
+    align-items: start;
+    break-inside: avoid;
+  }
+  .box-panel {
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 2.4mm 3mm;
+    background: #fafbfe;
+    font-size: 8.3pt;
+  }
+  .box-panel h4 {
+    margin: 0 0 1.4mm;
+    font-size: 9pt;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 1mm;
+  }
+
+  /* Compact Q&A so all 14 fit cleanly on 2 pages */
+  .qa-page h2 { margin-bottom: 2.2mm; }
+  .qa-page h3 { margin: 2.6mm 0 1.2mm; font-size: 9.8pt; }
+  .qa {
+    margin: 0 0 1.9mm;
+    border-radius: 3px;
+    break-inside: avoid;
+  }
+  .qa .q {
+    padding: 1.2mm 2.6mm;
+    font-size: 8.6pt;
+    line-height: 1.38;
+  }
+  .qa .a {
+    padding: 1.2mm 2.6mm 1.3mm 7.8mm;
+    font-size: 8.2pt;
+    line-height: 1.44;
+  }
+  .qa .a p { margin: 0 0 0.7mm; }
+  .qa .a p:last-child { margin-bottom: 0; }
+
+  /* Summary metric strip */
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.5mm;
+    margin: 2mm 0 3mm;
+  }
+  .stat-box {
+    border: 1px solid var(--line);
+    background: var(--soft);
+    border-radius: 3px;
+    padding: 2mm 2.5mm;
+    text-align: center;
+  }
+  .stat-box .sv {
+    font-size: 12pt;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .stat-box .sk {
+    font-size: 7.6pt;
+    color: var(--sub);
+    margin-top: 0.4mm;
+  }
+</style>
 </head>
 <body>
 
+<!-- PAGE 1: COVER -->
 <div class="cover">
-  <div class="top">
-    <div class="kicker">PROJECT-B · DEVELOPMENT DOCUMENT</div>
-    <h1>SlimePOP<br>개발 문서</h1>
-    <div class="subtitle">구조 · 판 규칙 엔진 · 네트워크 · AI · 검증</div>
+  <div>
+    <div class="cover-bar"></div>
+    <div class="top">
+      <div class="kicker">PROJECT-B · DEVELOPMENT DOCUMENT</div>
+      <h1>SlimePOP<br>개발 문서</h1>
+      <div class="subtitle">아키텍처 · 판 규칙 엔진 · 시드 결정성 · REST 네트워크 · AI · 검증</div>
+    </div>
+
+    <div class="cover-highlights">
+      <div class="hl-card">
+        <div class="hl-label">PURE C# ENGINE</div>
+        <div class="hl-title">규칙과 화면의 완전 분리</div>
+        <div class="hl-desc"><code>BoardModel</code>·<code>MatchFinder</code>·<code>ScoreCalculator</code>·<code>ScoreEstimator</code>·<code>AiAgent</code>를 <code>UnityEngine</code> 비의존 순수 C#으로 설계해 내 판·AI·테스트가 동일 코드를 실행합니다.</div>
+      </div>
+      <div class="hl-card indigo">
+        <div class="hl-label">DETERMINISTIC MATCH</div>
+        <div class="hl-title">15×8(120칸) · 120초 시드 동기화</div>
+        <div class="hl-desc">방장 지정(10~15) 또는 랜덤 목표 합과 판·아이템 난수 시드를 분리해 모든 참가자가 같은 조건에서 공정하게 경쟁합니다.</div>
+      </div>
+      <div class="hl-card indigo">
+        <div class="hl-label">SERVERLESS REST + SSE</div>
+        <div class="hl-title">SDK 없는 Firebase 실시간 대전</div>
+        <div class="hl-desc"><code>INetworkService</code> 추상화로 오프라인 메모리 테스트와 Firebase REST·ETag 트랜잭션·SSE 스트리밍·서버 시각 보정을 단일 창구로 통합했습니다.</div>
+      </div>
+      <div class="hl-card">
+        <div class="hl-label">DATA-DRIVEN AI &amp; HUD</div>
+        <div class="hl-title">실플레이 CSV 피팅 · 레이싱 HUD</div>
+        <div class="hl-desc">동일 AI 전략(<code>AiStrategy.Best</code>)에 난이도별 반응 시간·정확도 배율을 적용하고, <code>ScoreEstimator</code> 예상 최대 점수로 실시간 레이싱 순위를 표시합니다.</div>
+      </div>
+    </div>
   </div>
+
   <div>
     <div class="grid">
-      <div><b>문서 버전</b>v1.0</div>
-      <div><b>기준일</b>2026-11-25</div>
-      <div><b>엔진</b>Unity 6000.3.9f1 · URP 2D</div>
-      <div><b>언어</b>C#</div>
-      <div><b>서버</b>Firebase Realtime Database (REST)</div>
-      <div><b>기준 빌드</b>Version 1.0.0 (2026-11-06)</div>
+      <div><b>문서 버전</b>v1.1 (최종 완성본)</div>
+      <div><b>기준일</b>2026-12-07</div>
+      <div><b>엔진</b>Unity 6000.6.8f1 · URP 2D</div>
+      <div><b>언어 / 도구</b>C# (.NET 10 단위 테스트 · AI 시뮬레이터)</div>
+      <div><b>서버</b>Firebase Realtime Database (REST · SSE)</div>
+      <div><b>코드 규모</b>79개 스크립트 (10,416줄) · 9개 테스트 (106케이스)</div>
     </div>
-    <p class="small muted" style="margin-top:5mm">이 문서는 게임이 <b>어떻게 만들어져 있는가</b>를 설명합니다. 게임 규칙은 별도의 기획서에 있습니다.</p>
+    <p class="small muted" style="margin-top:3.5mm">이 문서는 게임이 <b>어떻게 설계되고 구현되어 있는가</b>를 설명합니다. 플레이 규칙·연출 상세는 별도의 기획서에 있습니다.</p>
   </div>
 </div>
 
+<!-- PAGE 2: TOC + OVERVIEW -->
 <section>
-  <h2>차례</h2>
+  <h2><span class="no">0</span>차례 및 문서 구성</h2>
   <div class="toc">
-    <div><span class="n">1</span>프로젝트 개요</div>
-    <div><span class="n">2</span>아키텍처</div>
-    <div><span class="n">3</span>판 규칙 엔진</div>
-    <div><span class="n">4</span>시드와 결정성</div>
-    <div><span class="n">5</span>아이템 시스템</div>
-    <div><span class="n">6</span>네트워크</div>
-    <div><span class="n">7</span>AI</div>
-    <div><span class="n">8</span>화면과 연출</div>
-    <div><span class="n">9</span>검증과 개발 도구</div>
+    <div><span class="n">1</span>프로젝트 개요 · 기술 스택 · 코드 규모</div>
+    <div><span class="n">2</span>아키텍처 · 5계층 의존 방향 · 매니저 · 폴더 구조</div>
+    <div><span class="n">3</span>판 규칙 엔진 · 누적합 탐색 · 점수 식</div>
+    <div><span class="n">4</span>시드와 결정성 · 난수 출처 분리</div>
+    <div><span class="n">5</span>아이템 시스템 · 전략 패턴 · 6종 규칙</div>
+    <div><span class="n">6</span>네트워크 · REST/SSE · DB 구조 · 동기화</div>
+    <div><span class="n">7</span>AI · 공통 전략 · CSV 기반 난이도 피팅</div>
+    <div><span class="n">8</span>화면과 연출 · 레이싱 순위표 · 스킨 시스템</div>
+    <div><span class="n">9</span>검증과 개발 도구 · 단위 테스트 · 시뮬레이션</div>
     <div><span class="n">10</span>설계 결정 기록 (Q&amp;A)</div>
-    <div><span class="n">11</span>남은 일</div>
+    <div><span class="n">11</span>최종 반영 내역 및 향후 과제</div>
   </div>
 
-  <h2 style="margin-top:12mm"><span class="no">1</span>프로젝트 개요</h2>
-  <p>최대 4명이 같은 판·같은 목표 합으로 180초 동안 점수를 겨루는 슬라임 숫자 퍼즐 대전 게임. 로그인·로비·대기실·실시간 점수 동기화·채팅을 갖춘 온라인 게임이며, 빈 자리는 방장 PC에서 도는 AI가 채웁니다.</p>
+  <h2 style="margin-top:8mm"><span class="no">1</span>프로젝트 개요</h2>
+  <p>최대 4명이 같은 판·같은 목표 합으로 <b>120초</b> 동안 점수를 겨루는 슬라임 숫자 퍼즐 대전 게임입니다. 이메일 인증 기반 로그인·로비·대기실·실시간 레이싱 점수 동기화·채팅을 갖추고 있으며, 빈 자리는 방장 PC에서 실행되는 AI가 채웁니다.</p>
+
   <table class="kv">
     <tbody>
-      <tr><td>엔진</td><td>Unity 6000.3.9f1, Universal Render Pipeline(2D)</td></tr>
-      <tr><td>언어</td><td>C#. 규칙 코드는 Unity에 의존하지 않는 순수 C#</td></tr>
+      <tr><td>엔진</td><td>Unity 6000.6.8f1, Universal Render Pipeline (2D)</td></tr>
+      <tr><td>언어 · 구조</td><td>C# — 게임 규칙·AI 계산 코드는 <code>UnityEngine</code>에 의존하지 않는 순수 C# 계층으로 분리</td></tr>
       <tr><td>서버</td><td>Firebase Realtime Database + Firebase Authentication(이메일). SDK 없이 REST API를 <code>UnityWebRequest</code>로 직접 호출</td></tr>
-      <tr><td>연출</td><td>DOTween</td></tr>
-      <tr><td>입력</td><td>Input System 1.18</td></tr>
-      <tr><td>도구</td><td>.NET SDK로 Unity 없이 테스트·AI 시뮬레이션 실행 (<code>Tools/AiTest</code>, <code>Tools/AiSim</code>)</td></tr>
-      <tr><td>씬</td><td><code>1. Login</code> → <code>2. Robby</code>(로비) → <code>3. Room</code> → <code>4. Game</code></td></tr>
+      <tr><td>연출 · 입력</td><td>DOTween (터짐·흔들림·룰렛·레이싱 이동), Input System 1.18</td></tr>
+      <tr><td>검증 도구</td><td>.NET 10 SDK로 Unity 없이 단위 테스트·AI 시뮬레이션 실행 (<code>Tools/AiTest</code>, <code>Tools/AiSim</code>)</td></tr>
+      <tr><td>씬 흐름</td><td><code>1. Login</code> → <code>2. Robby</code>(로비) → <code>3. Room</code>(대기실) → <code>4. Game</code>(인게임·결과)</td></tr>
     </tbody>
   </table>
-  <h3>코드 규모 (2026-11-25 파일 기준)</h3>
-  <table>
-    <thead><tr><th>구분</th><th class="num">파일</th><th class="num">줄 수</th></tr></thead>
-    <tbody>
-      <tr><td>게임 스크립트 (<code>Assets/3. Scripts</code>)</td><td class="num">78</td><td class="num">약 9,950</td></tr>
-      <tr><td>테스트 (<code>Assets/Editor/Tests</code>)</td><td class="num">8</td><td class="num">—</td></tr>
-    </tbody>
-  </table>
+
+  <h3>코드 규모 (2026-12-07 기준)</h3>
+  <div class="stat-strip">
+    <div class="stat-box"><div class="sv">79개</div><div class="sk">게임 스크립트 (<code>Assets/3. Scripts</code>)</div></div>
+    <div class="stat-box"><div class="sv">10,416줄</div><div class="sk">전체 C# 소스 코드 합계</div></div>
+    <div class="stat-box"><div class="sv">9개 / 106건</div><div class="sk">단위 테스트 (<code>Assets/Editor/Tests</code>)</div></div>
+    <div class="stat-box"><div class="sv">2종</div><div class="sk">.NET 도구 (<code>AiTest</code> · <code>AiSim</code>)</div></div>
+  </div>
 </section>
 
+<!-- PAGE 3: ARCHITECTURE -->
 <section>
   <h2><span class="no">2</span>아키텍처</h2>
-  <h3>계층과 의존 방향</h3>
+  <h3>5계층과 의존 방향 (단방향 하향 의존)</h3>
   <div class="layers">
-    <div class="lab">표현</div>
-    <div class="box ui">화면. 상태를 읽고 이벤트를 들어 다시 그림. 씬마다 <code>UIManager_씬</code> + <code>씬_패널</code>
+    <div class="lab">표현 (Unity)</div>
+    <div class="box ui">화면을 그리고 입력을 받음. 상태 이벤트를 구독해 갱신하며 씬마다 <code>UIManager_씬</code> + <code>씬_패널</code>로 구성
       <div class="chips"><span>SlimeManager</span><span>SlimeController</span><span>ScorePopup</span><span>UIManager_Game</span><span>Game_RankPanel</span><span>ChatPanel</span></div></div>
     <div class="dir">▼ 요청 · ▲ 이벤트</div>
-    <div class="lab">진행</div>
-    <div class="box">순서를 정함 — 한 판의 단계, 네트워크 창구, 입력
+    <div class="lab">진행 (Unity)</div>
+    <div class="box">한 판의 흐름 제어 — 매치 단계, 네트워크 창구, 드래그·스킬 입력, AI 래퍼
       <div class="chips"><span>GameManager</span><span>NetworkManager</span><span>DragManager</span><span>SkillManager</span><span>AiPlayer</span></div></div>
     <div class="dir">▼</div>
-    <div class="lab">상태</div>
-    <div class="box">판 도중 바뀌는 값. 값마다 주인이 하나
+    <div class="lab pure">상태 (순수 C#)</div>
+    <div class="box pure">판 진행 중 변경되는 런타임 상태. 값마다 단일 소유자 유지
       <div class="chips"><span>BoardModel</span><span>SkillSet</span><span>MatchScores</span><span>StyleSettings</span></div></div>
     <div class="dir">▼</div>
-    <div class="lab">계산</div>
-    <div class="box">입력 → 결과만. MonoBehaviour가 아니라 Unity 없이 테스트·시뮬레이션 가능
-      <div class="chips"><span>BoardGenerator</span><span>MatchFinder</span><span>ScoreCalculator</span><span>SkillBase</span><span>AiAgent</span><span>AiBrain</span><span>AiSkillAdvisor</span></div></div>
+    <div class="lab pure">계산 (순수 C#)</div>
+    <div class="box pure">입력 → 결과 반환. <code>MonoBehaviour</code> 없이 Unity 밖에서 테스트·시뮬레이션 가능
+      <div class="chips"><span>BoardGenerator</span><span>MatchFinder</span><span>ScoreCalculator</span><span>ScoreEstimator</span><span>SkillBase</span><span>AiAgent</span><span>AiBrain</span><span>AiSkillAdvisor</span></div></div>
     <div class="dir">▼</div>
-    <div class="lab">데이터</div>
-    <div class="box">원본 값
+    <div class="lab pure">데이터 (순수 C#)</div>
+    <div class="box pure">규칙 상수·설정·난이도 테이블·테마 원본 값
       <div class="chips"><span>GameRules</span><span>MatchSettings</span><span>AiDifficultyTable</span><span>AiStrategy</span><span>ThemePalette</span><span>SoundData</span></div></div>
   </div>
-  <p class="small muted">핵심은 <b>규칙과 화면의 분리</b>. 내 판(화면 있음), AI 판(화면 없음), 수천 판 시뮬레이션, 자동 테스트가 모두 같은 <code>BoardModel</code>·<code>MatchFinder</code>·<code>ScoreCalculator</code>를 씁니다.</p>
 
-  <h3>매니저</h3>
+  <h3>씬별 핵심 매니저</h3>
   <table>
-    <thead><tr><th style="width:32mm">매니저</th><th>책임</th><th style="width:22mm">수명</th></tr></thead>
+    <thead><tr><th style="width:31mm">매니저</th><th>책임</th><th style="width:22mm">수명</th></tr></thead>
     <tbody>
-      <tr><td><code>NetworkManager</code></td><td>접속·내 정보·지금 방·채팅 기록·점수와 최종 판 송수신·서버 시각. 실제 구현(<code>INetworkService</code>)을 인스펙터에서 Local / Firebase 중 선택</td><td>씬을 넘어 유지</td></tr>
-      <tr><td><code>SoundManager</code></td><td>BGM 1채널 + 효과음 채널 재사용, 볼륨 저장</td><td>씬을 넘어 유지</td></tr>
-      <tr><td><code>GameManager</code></td><td>한 판: 판 생성, 카운트다운 대기, 180초 타이머, 점수와 마지막 득점 시각, 막힘 확인, 종료와 최종 판 업로드, AI 생성(방장만)</td><td>게임 씬</td></tr>
-      <tr><td><code>SlimeManager</code></td><td>내 판의 화면. <code>BoardModel</code> 이벤트를 듣고 칸을 다시 그림, 칸 ↔ 월드 좌표</td><td>게임 씬</td></tr>
-      <tr><td><code>DragManager</code></td><td>드래그 상자와 놓는 순간의 판정</td><td>게임 씬</td></tr>
-      <tr><td><code>SkillManager</code></td><td>내 아이템 칸, 단축키, 대상 고르기 모드, 범위 미리보기</td><td>게임 씬</td></tr>
+      <tr><td><code>NetworkManager</code></td><td>접속·내 프로필·현재 방·채팅 기록·점수 및 최종 판 송수신·서버 시각 보정. <code>INetworkService</code> 구현을 인스펙터에서 Local / Firebase 중 선택</td><td>씬 넘어 유지</td></tr>
+      <tr><td><code>SoundManager</code></td><td>BGM 1채널 + 효과음 풀링 채널 관리, 볼륨 저장</td><td>씬 넘어 유지</td></tr>
+      <tr><td><code>GameManager</code></td><td>판 생성, 예상 최대 점수(<code>ScoreEstimator</code>) 산출, 카운트다운 대기, 120초 타이머, 점수·마지막 득점 시각, 막힘 판정, 최종 판 업로드, AI 생성(방장 전용)</td><td>게임 씬</td></tr>
+      <tr><td><code>SlimeManager</code></td><td>내 판의 화면 표현. <code>BoardModel</code> 이벤트를 구독해 칸 갱신, 칸 ↔ 월드 좌표 변환</td><td>게임 씬</td></tr>
+      <tr><td><code>DragManager</code></td><td>드래그 상자 영역 표시 및 놓는 순간의 사각형 판정</td><td>게임 씬</td></tr>
+      <tr><td><code>SkillManager</code></td><td>아이템 슬롯·단축키(<code>A</code>), 대상 선택 모드, 5×5 / 2×2 범위 미리보기</td><td>게임 씬</td></tr>
     </tbody>
   </table>
-  <p class="small muted">모두 <code>Singleton&lt;T&gt;</code>를 물려받고, 씬을 넘어 유지할 것만 <code>PersistAcrossScenes</code>를 켭니다. 계산·상태 클래스는 싱글톤으로 만들지 않고 인자로 받습니다.</p>
+  <p class="small muted">매니저만 <code>Singleton&lt;T&gt;</code>를 상속하며 씬 전환 유지가 필요한 대상만 <code>PersistAcrossScenes</code>를 활성화합니다. 상태·계산 클래스는 싱글톤 없이 인자로 전달합니다.</p>
 </section>
 
-<section class="cont">
-  <h3>폴더 구조 — <code>Assets/3. Scripts</code></h3>
+<!-- PAGE 4: FOLDER STRUCTURE & SEPARATION -->
+<section>
+  <h2><span class="no">2</span>폴더 구조 및 순수 C# 분리</h2>
+  <h3>스크립트 폴더 구조 — <code>Assets/3. Scripts</code></h3>
   <table>
-    <thead><tr><th style="width:26mm">폴더</th><th class="num" style="width:12mm">파일</th><th class="num" style="width:14mm">줄 수</th><th>내용</th></tr></thead>
+    <thead><tr><th style="width:25mm">폴더</th><th style="width:17mm">구분</th><th class="num" style="width:11mm">파일</th><th class="num" style="width:14mm">줄 수</th><th>담당 내용</th></tr></thead>
     <tbody>
-      <tr><td>00. Core</td><td class="num">5</td><td class="num">336</td><td>enum 모음, 규칙 상수(<code>GameRules</code>), 시드 난수(<code>GameRandom</code>), <code>Singleton</code>, <code>SceneLoader</code></td></tr>
-      <tr><td>01. Data</td><td class="num">1</td><td class="num">37</td><td><code>MatchSettings</code> — 시드 → 목표 합 · 아이템</td></tr>
-      <tr><td>02. Board</td><td class="num">6</td><td class="num">507</td><td>판 모델, 생성, 조합 찾기, 점수, 결과용 스냅샷 (순수 C#)</td></tr>
-      <tr><td>03. Match</td><td class="num">2</td><td class="num">272</td><td><code>GameManager</code>, 순위 계산(<code>MatchScores</code>)</td></tr>
-      <tr><td>04. Slime</td><td class="num">3</td><td class="num">544</td><td>판 화면, 슬라임 한 칸, +점수 글자</td></tr>
-      <tr><td>05. Input</td><td class="num">3</td><td class="num">307</td><td>드래그 입력과 판정, 시연용 자동 플레이 키</td></tr>
-      <tr><td>06. Skill</td><td class="num">3</td><td class="num">688</td><td>아이템 6종 규칙, 참가자별 아이템 묶음, 아이템 입력</td></tr>
-      <tr><td>07. AI</td><td class="num">8</td><td class="num">791</td><td>AI 한 명의 생각·수 고르기·아이템 판단·전략값·난이도 표·Unity 래퍼·시뮬레이터</td></tr>
-      <tr><td>08. Network</td><td class="num">8</td><td class="num">2,226</td><td>인터페이스, 모델, Local 구현, Firebase 구현, REST 클라이언트, JSON, 수신 나무</td></tr>
-      <tr><td>09. UI</td><td class="num">30</td><td class="num">3,784</td><td><code>0. Common</code> · <code>1. Login</code> · <code>2. Lobby</code> · <code>3. Room</code> · <code>4. Game</code></td></tr>
-      <tr><td>10. Sound</td><td class="num">3</td><td class="num">218</td><td><code>SoundManager</code>, 효과음 표, 볼륨 슬라이더</td></tr>
-      <tr><td>11. Style</td><td class="num">5</td><td class="num">201</td><td>고른 색·테마(<code>StyleSettings</code>), 내 색 칠하기, 테마 색·그림 바꾸기</td></tr>
-      <tr><td>12. Dev</td><td class="num">1</td><td class="num">34</td><td>개발용 키 (에디터·개발 빌드에서만)</td></tr>
+      <tr><td><code>00. Core</code></td><td><span class="badge b-pure">순수/공용</span></td><td class="num">5</td><td class="num">339</td><td>enum 모음, 규칙 상수(<code>GameRules</code>), 시드 난수(<code>GameRandom</code>), <code>Singleton</code>, <code>SceneLoader</code></td></tr>
+      <tr><td><code>01. Data</code></td><td><span class="badge b-pure">순수 C#</span></td><td class="num">1</td><td class="num">45</td><td><code>MatchSettings</code> — 경기 시드 · 목표 합(방 설정/랜덤) · 아이템 선정</td></tr>
+      <tr><td><code>02. Board</code></td><td><span class="badge b-pure">순수 C#</span></td><td class="num">7</td><td class="num">613</td><td><code>BoardModel</code>, 생성, 조합 탐색, 점수 계산, 예상 최대 점수(<code>ScoreEstimator</code>), 스냅샷</td></tr>
+      <tr><td><code>03. Match</code></td><td><span class="badge b-unity">진행/순수</span></td><td class="num">2</td><td class="num">272</td><td><code>GameManager</code>(매치 라이프사이클), 순위·동점 계산(<code>MatchScores</code>)</td></tr>
+      <tr><td><code>04. Slime</code></td><td><span class="badge b-unity">Unity 표현</span></td><td class="num">3</td><td class="num">536</td><td><code>SlimeManager</code>(120칸 관리), <code>SlimeController</code>, <code>ScorePopup</code>(+점수 풀)</td></tr>
+      <tr><td><code>05. Input</code></td><td><span class="badge b-unity">Unity 입력</span></td><td class="num">2</td><td class="num">201</td><td>드래그 박스 입력과 놓는 순간 판정 (<code>DragManager</code>, 입력 보조)</td></tr>
+      <tr><td><code>06. Skill</code></td><td><span class="badge b-pure">순수/입력</span></td><td class="num">3</td><td class="num">646</td><td>아이템 6종 규칙(<code>SkillBase</code>), 참가자별 묶음(<code>SkillSet</code>), <code>SkillManager</code></td></tr>
+      <tr><td><code>07. AI</code></td><td><span class="badge b-pure">순수/래퍼</span></td><td class="num">7</td><td class="num">708</td><td>AI 의사결정·수 선택·아이템 가치·전략값·난이도 표·<code>AiPlayer</code>·<code>AiSimulator</code></td></tr>
+      <tr><td><code>08. Network</code></td><td><span class="badge b-net">네트워크</span></td><td class="num">8</td><td class="num">2,384</td><td><code>INetworkService</code>, 모델, Local/Firebase 구현, REST 클라이언트, JSON, 수신 트리</td></tr>
+      <tr><td><code>09. UI</code></td><td><span class="badge b-unity">Unity UI</span></td><td class="num">32</td><td class="num">4,222</td><td><code>0. Common</code> · <code>1. Login</code> · <code>2. Lobby</code> · <code>3. Room</code> · <code>4. Game</code> (레이싱 순위표·방 설정 포함)</td></tr>
+      <tr><td><code>10. Sound</code></td><td><span class="badge b-unity">Unity 사운드</span></td><td class="num">3</td><td class="num">218</td><td><code>SoundManager</code>, 효과음 테이블, 볼륨 슬라이더</td></tr>
+      <tr><td><code>11. Style</code></td><td><span class="badge b-unity">Unity 테마</span></td><td class="num">5</td><td class="num">199</td><td><code>StyleSettings</code>, 내 슬라임 색, 공책·테마 스킨(<code>ThemeSkin</code>·<code>DoodleLabSkin</code>)</td></tr>
+      <tr><td><code>12. Dev</code></td><td><span class="badge b-dev">개발 전용</span></td><td class="num">1</td><td class="num">33</td><td><code>DebugCheat</code> (에디터·개발 빌드 전용 디버그 단축키, 출시 빌드 제외)</td></tr>
     </tbody>
+    <tfoot>
+      <tr><td colspan="2">합계 (13개 폴더)</td><td class="num">79</td><td class="num">10,416</td><td>규칙/AI 코어 100% Unity 비의존 분리</td></tr>
+    </tfoot>
   </table>
+
+  <h3>왜 규칙 코드를 Unity와 분리했는가?</h3>
+  <div class="split-grid">
+    <div class="split-card pure">
+      <h4>순수 C# 규칙 계층 (<code>UnityEngine</code> 비의존)</h4>
+      <ul>
+        <li><code>BoardModel</code>·<code>MatchFinder</code>·<code>ScoreCalculator</code>·<code>ScoreEstimator</code>·<code>AiAgent</code> 등은 <code>System</code> 기본 라이브러리만 사용합니다.</li>
+        <li>사람 판, 화면 없는 AI 판, .NET 단위 테스트(<code>AiTest</code>), 다중 스레드 시뮬레이터(<code>AiSim</code>)가 <b>단 하나의 규칙 코드</b>를 공유합니다.</li>
+        <li>Unity 에디터를 켜지 않고도 수백 판 시뮬레이션과 규칙 검증을 밀리초 단위로 수행합니다.</li>
+      </ul>
+    </div>
+    <div class="split-card unity">
+      <h4>Unity 표현 · 입력 계층 (엔진 종속)</h4>
+      <ul>
+        <li><code>SlimeManager</code>·<code>DragManager</code>·<code>Game_RankPanel</code> 등은 <code>MonoBehaviour</code>와 DOTween·TMPro로 화면과 입력만 처리합니다.</li>
+        <li>판이 바뀌면 <code>BoardModel</code>이 <code>SlimesRemoved</code> 같은 이벤트만 쏘고, 화면 스크립트가 이를 구독해 애니메이션을 재생합니다.</li>
+        <li>수채화 공책 아틀라스·UI 연출을 전면 교체해도 핵심 판정·점수 로직은 수정 없이 그대로 유지됩니다.</li>
+      </ul>
+    </div>
+  </div>
 </section>
 
+<!-- PAGE 5: BOARD ENGINE -->
 <section>
   <h2><span class="no">3</span>판 규칙 엔진</h2>
   <h3>판의 표현</h3>
   <ul>
-    <li>칸 번호 = <code>y × 17 + x</code> (0 ~ 169). 네트워크와 결과용 스냅샷은 칸 번호로 주고받음.</li>
-    <li><code>BoardModel</code>은 칸 → <code>BoardSlime</code> 배열. 빈칸은 <code>null</code>.</li>
-    <li>합체 슬라임은 네 칸이 <b>같은</b> <code>BoardSlime</code>을 가리킴(<code>Cells</code> 4칸, <code>Anchor</code>는 왼쪽 아래). <code>GetSlimesInCells</code>가 중복을 제거하므로 합에 한 번만 들어감.</li>
-    <li>판이 바뀌면 이벤트로 알림: <code>SlimesRemoved</code> · <code>SlimeChanged</code> · <code>SlimeMoved</code>(조커) · <code>SlimesMerged</code>. 화면은 이것만 듣고 그림.</li>
+    <li>칸 번호 = <code>y × 15 + x</code> (<code>0 ~ 119</code>). 네트워크와 결과용 스냅샷은 칸 번호 배열로 송수신합니다.</li>
+    <li><code>BoardModel</code>은 칸 → <code>BoardSlime</code> 배열로 상태를 보관하며, 빈칸은 <code>null</code>입니다.</li>
+    <li>합체 슬라임은 네 칸이 <b>동일한</b> <code>BoardSlime</code> 인스턴스를 참조합니다(<code>Cells</code> 4칸, 기준 <code>Anchor</code>는 좌하단). <code>GetSlimesInCells</code>가 중복을 제거하므로 합과 점수에 1회만 반영됩니다.</li>
+    <li>판 변경 시 이벤트(<code>SlimesRemoved</code> · <code>SlimeChanged</code> · <code>SlimeMoved</code> · <code>SlimesMerged</code>)를 발행해 화면 계층이 구독·갱신합니다.</li>
   </ul>
 
   <h3>조합 찾기 — <code>MatchFinder</code></h3>
-  <p>17 × 10 판의 사각형은 C(18,2) × C(11,2) = 8,415개뿐이라 전부 봐도 충분히 빠릅니다. 칸마다 2차원 누적합을 만들어 사각형 하나의 합을 배열 조회 네 번으로 구합니다.</p>
+  <p><code>15 × 8</code> 판의 전체 직사각형 후보는 <code>C(16,2) × C(9,2) = 4,320</code>개뿐이므로 전수 탐색이 매우 빠릅니다. 칸별 2차원 누적합을 구성해 사각형 하나의 합을 배열 조회 4회로 계산합니다.</p>
   <ul>
-    <li>합체 슬라임의 숫자는 <code>Anchor</code> 칸에만 넣고, 사각형이 네 칸 중 일부만 걸치면 따로 더함.</li>
-    <li>한쪽 모서리를 고정하고 넓혀 갈 때 합이 목표를 넘으면 그 방향은 더 보지 않음(숫자가 모두 양수라 합이 줄지 않음).</li>
-    <li>제공: <code>HasAnyMatch</code>(막힘 판정) · <code>FindFirst</code> · <code>FindAll</code>(AI·돋보기).</li>
+    <li>합체 슬라임의 숫자는 <code>Anchor</code> 칸에만 합산하고, 드래그 사각형이 4칸 중 일부만 걸치는 경우는 별도로 보정해 더합니다.</li>
+    <li>한쪽 모서리를 고정하고 넓혀 갈 때 합이 목표를 초과하면 즉시 중단합니다(숫자가 모두 양수이므로 단조 증가).</li>
+    <li>제공 메서드: <code>HasAnyMatch</code>(막힘 판정) · <code>FindFirst</code> · <code>FindAll</code>(AI · 돋보기).</li>
   </ul>
 
   <h3>터뜨리기 한 번의 순서</h3>
   <table>
-    <thead><tr><th class="c" style="width:9mm">순서</th><th>하는 일</th></tr></thead>
+    <thead><tr><th class="c" style="width:9mm">순서</th><th>처리 단계</th></tr></thead>
     <tbody>
-      <tr><td class="c">①</td><td>마우스를 놓는 순간 <code>Physics2D.OverlapBoxAll</code>로 상자 안 칸을 모음 (끄는 동안의 Trigger 결과는 강조 표시에만 씀)</td></tr>
-      <tr><td class="c">②</td><td>칸 → <code>BoardModel.GetSlimesInCells</code> (합체 중복 제거)</td></tr>
-      <tr><td class="c">③</td><td>숫자 합 = 목표 합인지 확인. 아니면 빨간 상자 흔들림 연출</td></tr>
-      <tr><td class="c">④</td><td><code>ScoreCalculator.Calculate</code>로 점수</td></tr>
-      <tr><td class="c">⑤</td><td><code>BoardModel.Remove</code> → <code>SlimesRemoved</code> → 화면 갱신·터짐 연출</td></tr>
+      <tr><td class="c">①</td><td>마우스 버튼을 놓는 순간 <code>Physics2D.OverlapBoxAll</code>로 상자 안 칸을 확정 (드래그 중 Trigger는 강조 표시에만 사용)</td></tr>
+      <tr><td class="c">②</td><td>칸 목록 → <code>BoardModel.GetSlimesInCells</code> (합체 슬라임 4칸 중복 제거)</td></tr>
+      <tr><td class="c">③</td><td>숫자 합 == 목표 합 여부 확인. 불일치 시 빨간 상자 흔들림 연출 후 종료</td></tr>
+      <tr><td class="c">④</td><td><code>ScoreCalculator.Calculate</code>로 점수 계산</td></tr>
+      <tr><td class="c">⑤</td><td><code>BoardModel.Remove</code> → <code>SlimesRemoved</code> 발행 → 화면 갱신 및 터짐 연출</td></tr>
       <tr><td class="c">⑥</td><td><code>GameManager.AddScore</code> → 마지막 득점 시각 기록 → 서버로 점수 보고</td></tr>
-      <tr><td class="c">⑦</td><td><code>MatchFinder.HasAnyMatch</code>가 false면 "막힘" 안내 (판은 끝내지 않음)</td></tr>
+      <tr><td class="c">⑦</td><td><code>MatchFinder.HasAnyMatch</code>가 <code>false</code>면 "막힘" 안내 표시 (120초가 끝날 때까지 판은 유지)</td></tr>
     </tbody>
   </table>
-  <p class="small muted">조커는 드래그 중에도 움직이므로, 판정은 항상 ①의 순간의 판을 기준으로 합니다.</p>
+  <p class="small muted">조커는 5초마다 빈칸으로 이동하므로, 판정은 항상 마우스를 놓는 ① 시점의 판 상태를 기준으로 확정합니다.</p>
 
-  <h3>점수 — <code>ScoreCalculator</code></h3>
-  <div class="formula">B = 슬라임들의 기본점수 합 (기본 1 · 악마 1 · 천사 2 · 킹 1 · 조커 3 · 합체 = 합쳐진 기본점수 합)<br>
+  <h3>점수 계산 — <code>ScoreCalculator</code></h3>
+  <div class="formula">B = 터뜨린 사각형 안 슬라임들의 기본점수 합 (기본 1 · 악마 1 · 천사 2 · 킹 1 · 조커 3 · 합체 = 합쳐진 기본점수 합)<br>
 점수 = B + Σ천사(B × 2) + Σ악마(B × −1) + Σ킹(10) + Σ조커(목표 합 × 2)<br>
-파괴 아이템 = 그 슬라임의 기본점수만 · 합체 결과가 0 = 합쳐진 수 × 4</div>
-  <p class="small">규칙 숫자는 모두 <code>GameRules</code> 한 곳에 모으고, 기획서의 예시 점수를 테스트 정답으로 옮겨 고정했습니다.</p>
+파괴 아이템 = 선택한 슬라임의 기본점수만 획득 &nbsp;|&nbsp; 합체 결과 일의 자리가 0 = 즉시 터지며 합쳐진 수 × 4점</div>
+  <p class="small muted">모든 규칙 상수는 <code>GameRules</code>에 모으고, 기획서 점수 예시 전부를 <code>ScoreCalculatorTest</code> 정답으로 고정해 회귀를 방지합니다.</p>
 </section>
 
+<!-- PAGE 6: SEED + SKILLS -->
 <section>
   <h2><span class="no">4</span>시드와 결정성</h2>
-  <p>모든 참가자가 같은 판으로 겨루려면, 판을 서버에서 통째로 보내지 않고 <b>시드 하나</b>만 공유해 각 PC가 똑같이 만들어 내야 합니다. 그래서 무작위가 필요한 곳마다 난수의 출처를 나눴습니다.</p>
+  <p>모든 참가자가 동일한 판에서 공정하게 경쟁하도록 보드 데이터를 서버에서 직접 보내지 않고 <b>시드 정수 하나</b>만 공유해 각 클라이언트에서 결정적으로 생성합니다. 간섭을 막기 위해 용도별로 난수 스트림을 분리했습니다.</p>
   <table>
-    <thead><tr><th style="width:34mm">무엇</th><th>난수</th><th style="width:38mm">결과</th></tr></thead>
+    <thead><tr><th style="width:36mm">대상</th><th>난수 출처</th><th style="width:36mm">동기화 결과</th></tr></thead>
     <tbody>
-      <tr><td>판 (숫자·특수 배치)</td><td><code>GameRandom(seed)</code> — 칸 번호를 섞어 앞에서부터 킹 2 · 천사 3 · 악마 5</td><td>모두 같음</td></tr>
-      <tr><td>목표 합</td><td><code>GameRandom(seed)</code>의 첫 값으로 10 ~ 15</td><td>모두 같음</td></tr>
-      <tr><td>이번 판의 아이템</td><td><code>GameRandom(seed × 7919 + 17)</code>로 6종을 섞어 앞에서 1개</td><td>모두 같음</td></tr>
-      <tr><td>아이템 효과 (변신·숫자변경·조커·돋보기)</td><td>아이템마다 <code>GameRandom(seed × 31 + 종류)</code>를 따로 둠</td><td>같은 순서로 쓰면 같은 결과</td></tr>
-      <tr><td>조커 이동</td><td>판 안의 별도 난수</td><td>참가자마다 다를 수 있음</td></tr>
-      <tr><td>AI의 반응 시간·실수</td><td>AI마다 별도 난수</td><td>판과 무관</td></tr>
+      <tr><td>판 (숫자 · 특수 배치)</td><td><code>GameRandom(seed)</code> — 칸 번호를 섞어 앞에서부터 킹 2 · 천사 3 · 악마 5</td><td>모든 참가자 동일</td></tr>
+      <tr><td>목표 합</td><td>방 설정이 랜덤(<code>0</code>)이면 <code>GameRandom(seed)</code> 첫 값(10~15), 고정 지정 시 지정값 사용</td><td>모든 참가자 동일</td></tr>
+      <tr><td>이번 판의 아이템</td><td><code>GameRandom(seed × 7919 + 17)</code>로 6종을 셔플해 앞에서 1종 선택</td><td>모든 참가자 동일</td></tr>
+      <tr><td>아이템 효과 (변신·숫자변경·조커·돋보기)</td><td>아이템 종류별 독립 시드 <code>GameRandom(seed × 31 + 종류)</code></td><td>같은 순서 사용 시 동일</td></tr>
+      <tr><td>조커 이동</td><td>각 보드 내부의 독립 <code>Random</code></td><td>참가자별 상이 가능</td></tr>
+      <tr><td>AI 반응 시간 · 실수</td><td>AI 에이전트별 독립 <code>Random</code></td><td>판 데이터와 무관</td></tr>
     </tbody>
   </table>
-  <div class="note">자리 번호로 시드를 나누지 않습니다. 같은 판 경쟁에서 시드 차이로 유불리가 생기면 안 되기 때문입니다. 판 생성 난수와 아이템 난수를 다른 시드로 나눠, 한쪽에서 난수를 몇 번 쓰든 다른 쪽 결과가 흔들리지 않게 했습니다.</div>
-</section>
+  <div class="note">자리 번호를 시드에 섞지 않습니다. 같은 판 경쟁에서 자리 위치 때문에 난이도가 달라지면 안 되며, 판 생성 난수와 아이템 난수를 분리해 아이템 사용 횟수가 다른 결과를 흔들지 않게 막았습니다.</div>
 
-<section class="cont">
-  <h2><span class="no">5</span>아이템 시스템</h2>
+  <h2 style="margin-top:6mm"><span class="no">5</span>아이템 시스템</h2>
   <ul>
-    <li><b>전략 패턴</b>: <code>SkillBase</code>(대상이 필요한가, 범위 <code>GetArea</code>, 쓸 수 있는가 <code>CanApply</code>, 적용 <code>Apply</code>)를 6종이 각자 채움. 공통 규칙(조커·합체는 대상 아님)은 베이스에 한 번.</li>
-    <li><b>사람과 AI가 같은 클래스</b>: <code>SkillSet</code>(참가자 한 명의 아이템과 남은 횟수, <code>TryUse</code>)을 <code>SkillManager</code>(사람)와 <code>AiAgent</code>(AI)가 함께 씀. 규칙을 고치면 둘 다 바뀜.</li>
-    <li><code>TryUse</code>는 쓸 수 없으면 아무것도 바꾸지 않음(횟수 포함). 대상 고르기를 ESC로 취소하면 횟수를 쓰지 않음.</li>
-    <li>범위 미리보기는 슬라임 외곽선(가능 초록 · 불가 빨강), 판 밖은 잘라서 표시.</li>
+    <li><b>전략 패턴</b>: <code>SkillBase</code>(대상 필요 여부, 범위 <code>GetArea</code>, 사용 가능 판정 <code>CanApply</code>, 효과 적용 <code>Apply</code>)를 6종이 각자 구현하고 공통 규칙(조커·합체는 대상 제외)은 베이스 클래스에 한 번만 둡니다.</li>
+    <li><b>사람·AI 공유 클래스</b>: <code>SkillSet</code>(보유 아이템·남은 횟수·<code>TryUse</code>)을 <code>SkillManager</code>(사람)와 <code>AiAgent</code>(AI)가 함께 사용합니다.</li>
+    <li><b>안전한 횟수 차감</b>: <code>TryUse</code>는 적용 불가 상태면 횟수를 깎지 않고 아무것도 바꾸지 않으며, <code>ESC</code> 취소 시에도 차감하지 않습니다.</li>
   </ul>
+  <table>
+    <thead><tr><th style="width:24mm">아이템</th><th class="c" style="width:14mm">횟수</th><th style="width:26mm">대상 지정</th><th>핵심 동작 규칙 (<code>GameRules</code> · <code>SkillBase</code>)</th></tr></thead>
+    <tbody>
+      <tr><td>돋보기</td><td class="c">1회</td><td>즉시 발동</td><td>악마가 포함되지 않은 유효 사각형 1개를 무작위로 강조 (최선 탐색 방지)</td></tr>
+      <tr><td>파괴</td><td class="c">2회</td><td>슬라임 1마리</td><td>선택한 슬라임 제거 후 해당 슬라임의 기본점수만 획득 (합체 4칸 포함)</td></tr>
+      <tr><td>변신</td><td class="c">1회</td><td>5 × 5 중심 칸</td><td>범위 내 슬라임마다 50% 확률로 +1 / −1 (9→1, 1→9 순환)</td></tr>
+      <tr><td>합체</td><td class="c">1회</td><td>2 × 2 기준 칸</td><td>2마리 이상 합쳐 1칸짜리 큰 슬라임 생성(조커 포함 시 불가), 합 % 10 == 0이면 즉시 4×수 득점</td></tr>
+      <tr><td>조커</td><td class="c">1회</td><td>즉시 발동</td><td>시드로 고른 무작위 기본 슬라임을 조커로 변환, 이후 5초마다 빈칸으로 이동</td></tr>
+      <tr><td>숫자변경</td><td class="c">3회</td><td>슬라임 1마리</td><td>원래 숫자를 제외한 <code>1 ~ 9</code> 중 무작위 숫자로 교체</td></tr>
+    </tbody>
+  </table>
 </section>
 
+<!-- PAGE 7: NETWORK STRUCTURE & REST -->
 <section>
-  <h2><span class="no">6</span>네트워크</h2>
-  <h3>구조</h3>
+  <h2><span class="no">6</span>네트워크 — 구조 및 REST 통신</h2>
+  <h3>인터페이스 기반 4계층 분리</h3>
   <div class="layers">
     <div class="lab">게임 코드</div>
-    <div class="box ui">UI · <code>GameManager</code> · <code>AiPlayer</code> — <code>NetworkManager</code>만 앎</div>
+    <div class="box ui">씬 UI · <code>GameManager</code> · <code>AiPlayer</code> — 구체 구현을 모르고 <code>NetworkManager</code>만 참조</div>
     <div class="dir">▼</div>
     <div class="lab">창구</div>
-    <div class="box"><code>NetworkManager</code> — 씬을 넘어 유지. 콜백을 큐에 담아 Update에서 메인 스레드로 처리, 하트비트, 채팅 기록·도배 제한, 입장·퇴장 시스템 메시지</div>
-    <div class="dir">▼ INetworkService</div>
-    <div class="lab">구현</div>
-    <div class="box"><code>LocalNetworkService</code> (서버 없이 메모리로 흉내 — 혼자서 로비 → 방 → AI 대전 → 결과까지) · <code>FirebaseNetworkService</code> (실제 서버)</div>
+    <div class="box"><code>NetworkManager</code> — 씬을 넘어 유지. 백그라운드 콜백을 큐에 모아 <code>Update</code> 메인 스레드에서 실행, 하트비트, 도배 제한(1초), 입장·퇴장 시스템 메시지</div>
+    <div class="dir">▼ <code>INetworkService</code></div>
+    <div class="lab pure">구현 교체</div>
+    <div class="box pure"><code>LocalNetworkService</code> (서버 없이 메모리로 로비 → 방 → AI 대전 → 결과 검증) &nbsp;|&nbsp; <code>FirebaseNetworkService</code> (실제 온라인 대전)</div>
     <div class="dir">▼</div>
-    <div class="lab">통신</div>
-    <div class="box"><code>FirebaseRestClient</code> — 인증, 읽기·쓰기, 트랜잭션, 실시간 수신(SSE), 서버 시각 · <code>Json</code> · <code>FirebaseData</code>(수신 나무와 변환)</div>
+    <div class="lab">REST 통신</div>
+    <div class="box"><code>FirebaseRestClient</code> (인증·CRUD·트랜잭션·SSE·서버 시각) · <code>Json</code> · <code>FirebaseData</code> (수신 트리 파싱·변환)</div>
   </div>
-  <p class="small">네트워크는 오래 걸리므로 결과는 반환값이 아니라 콜백과 이벤트(<code>RoomChanged</code>, <code>ScoresChanged</code>, <code>ChatReceived</code>, <code>MatchStarting</code>, <code>FinalBoardReceived</code>, <code>HostChanged</code> …)로 받습니다.</p>
+  <p class="small muted">모든 비동기 네트워크 응답은 콜백과 이벤트(<code>RoomChanged</code>, <code>ScoresChanged</code>, <code>ChatReceived</code>, <code>MatchStarting</code>, <code>FinalBoardReceived</code>, <code>HostChanged</code>)로 통지합니다.</p>
 
-  <h3>Firebase를 REST로 — <code>FirebaseRestClient</code></h3>
+  <h3>Firebase REST 직접 구현 — <code>FirebaseRestClient</code></h3>
   <table>
-    <thead><tr><th style="width:28mm">기능</th><th>방식</th></tr></thead>
+    <thead><tr><th style="width:26mm">기능</th><th>구현 방식</th></tr></thead>
     <tbody>
-      <tr><td>인증</td><td>Identity Toolkit REST로 이메일 회원가입·로그인 → ID 토큰(1시간). 끝나기 전에 Secure Token으로 갱신하고 실시간 수신을 새 토큰으로 다시 연결</td></tr>
-      <tr><td>읽기 · 쓰기</td><td>GET / PUT / PATCH / POST / DELETE. PATCH는 <code>"slots/1/kind"</code> 같은 경로 키로 여러 곳을 한 번에</td></tr>
-      <tr><td>트랜잭션</td><td><code>X-Firebase-ETag</code>로 읽고 <code>if-match</code>로 씀. 그사이 누가 바꿨으면(412) 다시 읽어 최대 8번 재시도 — 방 입장, 자리 정리, AI 추가, 계정 번호 발급에 사용</td></tr>
-      <tr><td>실시간 수신</td><td><code>text/event-stream</code>(SSE)을 직접 받아 <code>put</code> / <code>patch</code> 사건 단위로 자름. 글자가 여러 조각에 걸쳐 올 수 있어 한 사건이 다 모인 뒤 UTF-8로 변환. 끊기면 다음 하트비트에서 다시 연결</td></tr>
-      <tr><td>서버 시각</td><td>서버 타임스탬프를 써 보고, 돌아온 값과 요청 왕복의 <b>가운데</b> 시각의 차이로 내 시계를 보정. 경기 시간은 모두 이 <code>ServerNow</code>로만 잼</td></tr>
+      <tr><td>인증</td><td>Identity Toolkit REST API로 이메일 회원가입·로그인 → ID 토큰(1시간) 발급. 만료 전 Secure Token으로 갱신하고 SSE 스트림을 새 토큰으로 재연결</td></tr>
+      <tr><td>읽기 · 쓰기</td><td><code>UnityWebRequest</code> 기반 GET / PUT / PATCH / POST / DELETE. PATCH는 <code>"slots/1/kind"</code> 경로 키로 다수 필드를 원자적으로 일괄 수정</td></tr>
+      <tr><td>트랜잭션</td><td><code>X-Firebase-ETag</code> 조회 후 <code>if-match</code> 헤더로 조건부 쓰기. 경합 충돌(412) 시 재읽기·최대 8회 재시도 (방 입장, 자리 정리, AI 추가, 계정 번호 발급)</td></tr>
+      <tr><td>실시간 수신</td><td><code>text/event-stream</code>(SSE)을 직접 파싱해 <code>put</code> / <code>patch</code> 이벤트 단위로 분할. 멀티바이트 UTF-8 청크가 모두 모인 뒤 디코딩, 연결 끊김 시 다음 하트비트에서 재접속</td></tr>
+      <tr><td>서버 시각 보정</td><td>서버 타임스탬프 쓰기 왕복의 <b>중간 시각</b>과 반환값의 오차를 계산해 클라이언트 시계를 보정. 모든 경기 타이머·시작 시각은 <code>ServerNow</code>만 사용</td></tr>
     </tbody>
   </table>
-
-  <h3>데이터베이스 구조</h3>
-  <div class="formula">guestCounter              계정 번호표 (가입할 때마다 트랜잭션으로 +1 → 닉네임#0012)<br>
-profiles/{uid}            nickname, number (가입 때 저장, 로그인 때 읽음)<br>
-users/{uid}               접속 중: nickname, guestNumber, lastSeen(하트비트)<br>
-lobbyChat/{id}            로비 채팅<br>
-rooms/{roomId}            roomName, hostUid, maxPlayers, state, seed, targetSum, startAt, playAt<br>
-  ├ slots/0 ~ 3           사람(uid) / AI(난이도·이름) / 빈칸, 슬라임 색<br>
-  ├ loaded/s{자리}        게임 씬에 도착함<br>
-  ├ scores/s{자리}        score, lastScoreTime, forfeited, forfeitTime<br>
-  ├ finalBoards/s{자리}   최종 판 (JSON)<br>
-  ├ left/s{자리}          대전·결과 중에 나간 사람<br>
-  └ chat/{id}             방 채팅</div>
-  <p class="small">보안 규칙(<code>database.rules.json</code>): 로그인한 사람만 읽기, 프로필·접속 정보는 본인만 쓰기, 채팅은 자기 uid로 새 글만·100자 이하, 계정 번호표는 정확히 +1만 허용.</p>
 </section>
 
+<!-- PAGE 8: DATABASE, SYNC & DISCONNECT -->
 <section>
-  <h3>한 판의 동기화</h3>
+  <h2><span class="no">6</span>네트워크 — DB 구조 및 한 판의 동기화</h2>
+  <div class="two-tight">
+    <div class="box-panel">
+      <h4>Firebase Realtime Database 트리</h4>
+      <div class="formula" style="margin:0; font-size:7.9pt; line-height:1.55">guestCounter              계정 번호표 (트랜잭션 +1 → 닉네임#0012)<br>
+profiles/{uid}            nickname, number (가입 저장 · 로그인 조회)<br>
+users/{uid}               접속 목록 (nickname, guestNumber, lastSeen)<br>
+lobbyChat/{id}            로비 채팅 메시지<br>
+rooms/{roomId}            roomName, hostUid, maxPlayers, state,<br>
+                          seed, targetSum, startAt, playAt<br>
+  ├ slots/0 ~ 3           사람(uid) / AI(난이도·이름) / 빈칸, 색<br>
+  ├ loaded/s{자리}        게임 씬 도착 완료 플래그<br>
+  ├ scores/s{자리}        score, lastScoreTime, forfeited<br>
+  ├ finalBoards/s{자리}   최종 판 스냅샷 (JSON)<br>
+  ├ left/s{자리}          대전·결과 중 퇴장 기록<br>
+  └ chat/{id}             방 채팅 메시지</div>
+      <p class="small muted" style="margin:1.6mm 0 0"><b>보안 규칙</b>(<code>database.rules.json</code>): 로그인 사용자만 읽기 허용, 프로필·접속은 본인 <code>uid</code>만 쓰기, 채팅은 본인 <code>uid</code>·100자 이하 새 글만 허용, <code>guestCounter</code>는 +1 증가만 허용.</p>
+    </div>
+
+    <div class="box-panel">
+      <h4>끊김 감지 및 방장 승계</h4>
+      <ul style="margin:0; padding-left:4.2mm; line-height:1.55">
+        <li><b>하트비트 판정</b>: REST API에는 서버 측 <code>onDisconnect</code> 알림이 없으므로, 클라이언트가 <b>5초</b>마다 <code>lastSeen</code>을 갱신하고 <b>15초</b>간 응답이 없으면 끊긴 것으로 간주합니다.</li>
+        <li><b>방장 정리</b>: 방장은 끊긴 참가자를 감지해 대기 중이면 자리를 비우고, 대전 중이면 <b>기권</b>(<code>forfeited</code>) 상태로 전환합니다.</li>
+        <li><b>방장 위임</b>: 방장이 끊기면 살아 있는 사람 중 슬롯 번호가 가장 앞선 참가자가 자동으로 새 방장을 승계합니다.</li>
+        <li><b>잔여 방 정리</b>: 대전 중 강제 종료 등으로 미처 나오지 못한 방은 다음 접속 시 찾아 자동으로 퇴장 처리합니다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>한 판의 동기화 시퀀스</h3>
   <table>
-    <thead><tr><th class="c" style="width:9mm">순서</th><th>하는 일</th></tr></thead>
+    <thead><tr><th class="c" style="width:9mm">단계</th><th>동작 및 서버 동기화 방식</th></tr></thead>
     <tbody>
-      <tr><td class="c">①</td><td>방장 <code>StartMatch</code>: seed · targetSum · startAt(지금 + 5초) · 빈 점수표 · state=Playing을 <b>PATCH 한 번</b>으로 씀 → 모두 같은 순간에 시작 정보를 받음</td></tr>
-      <tr><td class="c">②</td><td>각자 대기실에서 5초를 센 뒤 게임 씬으로. 도착하면 <code>loaded/s자리</code>를 씀</td></tr>
-      <tr><td class="c">③</td><td>방장: 사람이 모두 도착했거나 startAt + 15초가 지나면 <code>playAt</code> = 지금 + 1초를 씀</td></tr>
-      <tr><td class="c">④</td><td>모두 <code>playAt</code>(서버 시각)에 맞춰 3, 2, 1 → 180초</td></tr>
-      <tr><td class="c">⑤</td><td>점수가 바뀔 때마다 <code>scores/s자리</code>를 PATCH. AI 자리는 방장이 대신 올림</td></tr>
-      <tr><td class="c">⑥</td><td>시간 끝: 각자 최종 판을, 방장은 AI 판까지 올리고 state=Result</td></tr>
-      <tr><td class="c">⑦</td><td>먼저 대기실로 돌아가는 사람이 state=Waiting으로 되돌리고 점수·최종 판·나감 기록을 지움 (나간 사람의 자리도 비움)</td></tr>
+      <tr><td class="c">①</td><td>방장 <code>StartMatch</code>: <code>seed</code> · <code>targetSum</code> · <code>startAt</code>(현재 + 5초) · 빈 점수표 · <code>state=Playing</code>을 <b>PATCH 1회</b>로 원자 기록 → 전원이 같은 순간 시작 정보 수신</td></tr>
+      <tr><td class="c">②</td><td>각 클라이언트가 대기실에서 5초 카운트다운 후 게임 씬으로 이동. 씬 로딩 완료 시 자신의 <code>loaded/s{자리}</code> 기록</td></tr>
+      <tr><td class="c">③</td><td>방장: 모든 참가자 도착 확인 또는 <code>startAt + 15초</code> 타임아웃 시 <code>playAt = ServerNow + 1초</code> 기록</td></tr>
+      <tr><td class="c">④</td><td>모든 참가자가 동일한 서버 시각 <code>playAt</code>에 맞춰 <code>3, 2, 1</code> 카운트다운 후 <b>120초</b> 타이머 시작</td></tr>
+      <tr><td class="c">⑤</td><td>점수 변동 시마다 자신의 <code>scores/s{자리}</code>를 PATCH 보고 (AI 슬롯 점수는 방장 클라이언트가 대신 업로드)</td></tr>
+      <tr><td class="c">⑥</td><td>120초 종료 시 각자 최종 판(<code>finalBoards</code>) 업로드, 방장은 AI 최종 판까지 올린 뒤 <code>state=Result</code> 전환</td></tr>
+      <tr><td class="c">⑦</td><td>먼저 대기실로 복귀하는 참가자가 <code>state=Waiting</code>으로 복구하며 점수·최종 판·퇴장 기록을 일괄 초기화</td></tr>
     </tbody>
   </table>
-
-  <h3>끊김과 방장</h3>
-  <ul>
-    <li>REST에는 "연결이 끊겼다"는 알림(onDisconnect)이 없으므로 <b>하트비트</b>로 판정: 5초마다 <code>lastSeen</code>을 쓰고, 15초 동안 없으면 끊긴 것으로 봄.</li>
-    <li>방장이 끊긴 사람을 정리: 대기 중이면 자리를 비우고, 대전 중이면 기권으로 표시.</li>
-    <li>방장이 끊기면 살아 있는 사람 중 자리 번호가 가장 앞인 사람이 스스로 방장을 맡음.</li>
-    <li>제대로 나가지 못한 방(대전 중 게임 종료 등)은 다음 접속 때 찾아서 나감.</li>
-  </ul>
 </section>
 
+<!-- PAGE 9: AI & PRESENTATION -->
 <section>
-  <h2><span class="no">7</span>AI</h2>
+  <h2><span class="no">7</span>AI 시스템</h2>
   <table>
-    <thead><tr><th style="width:32mm">클래스</th><th>역할</th></tr></thead>
+    <thead><tr><th style="width:29mm">클래스</th><th>역할</th></tr></thead>
     <tbody>
-      <tr><td><code>AiAgent</code></td><td>AI 한 명의 생각(순수 C#). 무엇을 할지 정해 판에 적용하고 다음 행동까지 기다릴 시간을 돌려줌. 시뮬레이션도 이것을 그대로 돌림</td></tr>
-      <tr><td><code>AiBrain</code></td><td>수 고르기: 목표 합 사각형을 모두 찾고, 정확도만큼은 전략으로 가장 좋은 수, 나머지는 아무 수. 틀린 드래그는 하지 않음</td></tr>
-      <tr><td><code>AiSkillAdvisor</code></td><td>아이템을 쓸 곳과 가치(점수로 환산). 가치 = 바로 얻는 점수 + 새로 생기는 조합 − 없어지는 슬라임이 앞으로 벌 점수. 결과가 무작위인 아이템도 실제 결과는 보지 않고 가능성만 따짐</td></tr>
-      <tr><td><code>AiStrategy</code></td><td>전략 기준값. 모든 난이도가 같은 값을 쓰고 정확도·반응 시간만 다름</td></tr>
-      <tr><td><code>AiDifficultyTable</code></td><td>난이도별 반응 시간, 정확도, 목표 합별 반응 시간 배율</td></tr>
-      <tr><td><code>AiPlayer</code></td><td>Unity 래퍼. 방장 PC에서 AI 자리마다 하나. 시간을 재고 점수를 서버로 보냄. 시연용 자동 플레이에서는 내 판을 사람처럼 끌어서 둠</td></tr>
-      <tr><td><code>AiSimulator</code></td><td>화면 없이 한 판을 끝까지 (여러 스레드로 여러 판)</td></tr>
+      <tr><td><code>AiAgent</code></td><td>AI 1명의 의사결정 코어(순수 C#). 보드·아이템 적용 후 다음 행동까지의 대기 시간을 반환. 시뮬레이션도 동일 코드 사용</td></tr>
+      <tr><td><code>AiBrain</code></td><td>목표 합 사각형 전수 탐색. 난이도 정확도 확률만큼 전략 최고 점수 수 선택, 나머지는 유효한 임의 수 선택 (오답 드래그 없음)</td></tr>
+      <tr><td><code>AiSkillAdvisor</code></td><td>아이템 가치 환산(즉시 점수 + 신규 조합 가치 − 소멸 슬라임 기대 손실). 확률성 아이템은 기댓값 기준으로 판단</td></tr>
+      <tr><td><code>AiStrategy</code></td><td>전략 가중치 세트. 모든 난이도가 <code>AiStrategy.Best</code>를 공유하며 <code>CountWeight = −3</code> 적용</td></tr>
+      <tr><td><code>AiDifficultyTable</code></td><td>난이도별 반응 시간(쉬움 4.8~9.6s / 보통 3.6~7.2s / 어려움 2.8~5.6s / 지옥 2.4~4.8s), 정확도(0/33/67/100%), 목표 합별 반응 배율(<code>ReactionScale</code>)</td></tr>
+      <tr><td><code>AiPlayer</code></td><td>Unity 래퍼. 방장 PC에서 AI 자리마다 생성되어 타이머를 재고 점수를 네트워크에 보고</td></tr>
+      <tr><td><code>AiSimulator</code></td><td>화면 렌더링 없이 한 판을 끝까지 완주시키는 다중 스레드 시뮬레이터</td></tr>
     </tbody>
   </table>
-  <h3>전략을 찾은 방법</h3>
   <ul>
-    <li>지옥 속도·정확도 100%로 504판 탐색 + 새 시드 200판 검증.</li>
-    <li>가장 큰 차이는 <code>CountWeight = −3</code>: 같은 점수면 <b>슬라임을 적게 쓰는 수(큰 숫자부터)</b>를 고르면 작은 숫자가 남아 판이 늦게 막힘 → 평균 제거 129 → 150마리, 점수 187 → 208점.</li>
-    <li>한 수 앞 보기는 지금 속도에서 ±1마리 차이라 끔 (0.5 ~ 1초 속도에서만 +2 ~ 5마리).</li>
-    <li>아이템은 막혔을 때만이 아니라 이득이 기준값(조커 20 · 합체 12 · 파괴 12 · 숫자변경 6점)을 넘으면 씀. 마지막 20초에는 기준을 0.3배로 낮춤(남기면 손해).</li>
+    <li><b>전략 도출 근거</b>: <code>CountWeight = −3</code> 적용 시 같은 점수면 슬라임을 적게 소모하는 수(큰 숫자)를 우선해 작은 숫자가 남고 판 막힘이 늦어졌습니다(504+200판 탐색 기준 평균 제거 129→150마리, 점수 187→208점). 한 수 앞 보기는 현재 속도 구간에서 ±1마리 차이로 비활성화했습니다.</li>
+    <li><b>방장 PC 단일 실행</b>: AI는 방장 PC에서만 생성·구동해 중복 점수 업로드를 차단하며, 화면 오브젝트 없이 <code>BoardModel</code>만 갱신합니다.</li>
   </ul>
-  <h3>방장 PC에서만</h3>
-  <p>AI는 방장 PC에서만 만들어집니다. 다른 PC에서도 만들면 같은 자리 점수가 두 번 올라가기 때문입니다. AI는 화면이 없으므로 <code>BoardModel</code>만 쓰고, <code>SlimeManager</code>는 내 판만 그립니다.</p>
-</section>
 
-<section class="cont">
-  <h2><span class="no">8</span>화면과 연출</h2>
-  <ul>
-    <li><b>슬라임 170칸은 한 번만 생성</b>하고, 슬라임이 없어지면 그림과 콜라이더를 끔. 재대결 때도 다시 만들지 않고 다시 그림.</li>
-    <li>연출은 DOTween: 터짐(부풀었다 쏙, 0.035초 시간차), 틀린 드래그 흔들림, 순위 슬라임 이동, 패널 전환(<code>PanelTransition</code>), 뽑기 룰렛.</li>
-    <li><code>ScorePopup</code>은 월드 TextMeshPro 글자를 모아 두었다가 다시 씀(풀).</li>
-    <li>UI는 씬마다 <code>UIManager_씬</code>이 패널을 켜고 끄기만 하고, 각 패널의 일은 패널 스크립트가 맡음(<code>Login_LoginPanel</code>, <code>RoomPanel</code>, <code>Game_RankPanel</code> …). 버튼 연결은 <code>UIButtons.Bind</code>로 코드에서만 — 클릭 소리를 한 곳에서 붙임.</li>
-    <li>꾸미기: <code>StyleSettings</code>(고른 색·테마)가 값이 바뀌면 이벤트를 쏘고, <code>MySlimeColor</code>(내 색)·<code>ThemeSkin</code>(테마 색·그림)이 붙은 오브젝트가 스스로 다시 칠함 → 씬과 상관없이 동작.</li>
-    <li>소리: <code>SoundManager</code>가 BGM 채널 1개와 효과음 채널 여러 개를 돌려 쓰고, 볼륨을 저장.</li>
+  <h2 style="margin-top:5mm"><span class="no">8</span>화면과 연출</h2>
+  <ul style="line-height:1.5">
+    <li><b>슬라임 120칸 고정 생성</b>: 매치 시작 시 <code>15 × 8</code> 칸 오브젝트를 1회 생성하고 제거 시 비주얼·콜라이더만 끕니다. 재대결 시에도 재생성 없이 재초기화합니다.</li>
+    <li><b>DOTween 연출</b>: 슬라임 터짐(부풀었다 쏙, <code>0.035초</code> 시차), 오답 드래그 흔들림, 패널 전환(<code>PanelTransition</code>), 아이템 뽑기 룰렛.</li>
+    <li><b>레이싱 순위표</b>(<code>Game_RankPanel</code>): <code>ScoreEstimator</code>가 보드 초기 배치로 예상 최대 점수(결승선 100%)를 계산하고, <code>ResolveTrackPositions</code>가 최소 간격(<code>minRacerSpacing</code>)을 보정해 1~4등 슬라임이 겹치지 않게 트랙 위를 이동합니다.</li>
+    <li><b>UI 구조</b>: <code>ScorePopup</code>은 월드 TextMeshPro를 풀링 재사용하며, 씬별 <code>UIManager_씬</code>은 패널 전환만 담당하고 버튼 클릭음은 <code>UIButtons.Bind</code> 한 곳에서 일괄 연결합니다.</li>
+    <li><b>수채화 테마 &amp; 사운드</b>: <code>StyleSettings</code> 변경 이벤트로 <code>MySlimeColor</code>·<code>ThemeSkin</code>·<code>DoodleLabSkin</code>이 8종 수채화 공책 아틀라스와 색상을 씬과 무관하게 반영하며, <code>SoundManager</code>가 BGM 1채널과 효과음 다채널을 관리합니다.</li>
   </ul>
 </section>
 
+<!-- PAGE 10: TESTING & TOOLS -->
 <section>
   <h2><span class="no">9</span>검증과 개발 도구</h2>
-  <h3>자동 테스트</h3>
+  <h3>자동 단위 테스트 (<code>Assets/Editor/Tests</code> · <code>Tools/AiTest</code>)</h3>
   <table>
-    <thead><tr><th>테스트 파일</th><th class="num">테스트 표시 수</th><th>확인하는 것</th></tr></thead>
+    <thead><tr><th style="width:42mm">테스트 파일</th><th class="num" style="width:18mm">케이스 수</th><th>검증 범위</th></tr></thead>
     <tbody>
-      <tr><td><code>ScoreCalculatorTest</code></td><td class="num">21</td><td>기획서의 점수 예시 전부, 파괴·합체 0 점수</td></tr>
-      <tr><td><code>LocalNetworkServiceTest</code></td><td class="num">29</td><td>방 만들기·입장·AI·시작·점수·결과·나감 흐름</td></tr>
-      <tr><td><code>SkillTest</code></td><td class="num">15</td><td>변신 순환, 조커·합체 제외, 합체 일의 자리·불가 조건, 숫자변경</td></tr>
-      <tr><td><code>MatchFinderTest</code></td><td class="num">11</td><td>누적합 = 전부 세기, 합체 한 칸만 걸쳐도 포함·한 번만, 막힌 판</td></tr>
-      <tr><td><code>AiBrainTest</code></td><td class="num">10</td><td>AI 수 고르기·아이템 판단</td></tr>
-      <tr><td><code>MatchScoresTest</code></td><td class="num">6</td><td>점수순, 동점은 먼저 도달, 기권은 맨 아래, 마이너스 점수</td></tr>
-      <tr><td><code>BoardGeneratorTest</code></td><td class="num">5</td><td>같은 시드 = 같은 판, 출현 수, 숫자 1 ~ 9</td></tr>
-      <tr><td><code>FirebaseDataTest</code></td><td class="num">5</td><td>수신 나무 적용·변환</td></tr>
+      <tr><td><code>LocalNetworkServiceTest</code></td><td class="num">30</td><td>방 만들기·입장·목표합 설정·AI 추가·시작·점수 보고·결과·퇴장 전체 흐름</td></tr>
+      <tr><td><code>ScoreCalculatorTest</code></td><td class="num">21</td><td>기획서 점수 공식·조합 예시 전부, 파괴·합체 일의 자리 0 보너스</td></tr>
+      <tr><td><code>SkillTest</code></td><td class="num">15</td><td>변신 숫자 순환, 조커·합체 대상 제외, 합체 불가 조건, 숫자변경</td></tr>
+      <tr><td><code>MatchFinderTest</code></td><td class="num">11</td><td>2차원 누적합 == 전수 탐색 일치, 합체 슬라임 일부 걸침 보정, 막힌 판 판정</td></tr>
+      <tr><td><code>AiBrainTest</code></td><td class="num">10</td><td>AI 최고 가치 수 선택·아이템 사용 가치 판단</td></tr>
+      <tr><td><code>MatchScoresTest</code></td><td class="num">6</td><td>점수 내림차순, 동점 시 먼저 도달 우선, 기권자 최하위 정렬, 음수 점수</td></tr>
+      <tr><td><code>BoardGeneratorTest</code></td><td class="num">5</td><td>동일 시드 → 동일 보드, 킹 2·천사 3·악마 5 출현 수, 1~9 분포</td></tr>
+      <tr><td><code>FirebaseDataTest</code></td><td class="num">5</td><td>수신 JSON 트리 적용 및 <code>RoomState</code> 모델 변환</td></tr>
+      <tr><td><code>ScoreEstimatorTest</code></td><td class="num">3</td><td>예상 최대 점수 산출(원본 비변조·조커 반영), 레이싱 트랙 간격·클램프</td></tr>
     </tbody>
+    <tfoot>
+      <tr><td>합계 (9개 파일)</td><td class="num">106</td><td>순수 C# 6종(65케이스)은 <code>Tools/AiTest</code>로 Unity 없이 실행</td></tr>
+    </tfoot>
   </table>
-  <p class="small">순수 C# 테스트는 Unity 없이 <code>dotnet test Tools/AiTest</code>로 돌림 — <b>2026-11-25 실행 결과 62개 모두 통과</b>. (Unity Test Runner 쪽은 이번에 다시 돌리지 않음)</p>
+  <p class="small"><code>dotnet test Tools/AiTest</code> (<b>2026-12-07 실행</b>): <b>65개 중 60개 통과</b> (초기 <code>17×10</code> 보드 셀 인덱스를 직접 지정한 5건은 <code>15×8</code> 개편에 맞춰 테스트 좌표 갱신 필요).</p>
 
   <h3>AI 시뮬레이션 — <code>dotnet run --project Tools/AiSim -- &lt;모드&gt;</code></h3>
   <table>
-    <thead><tr><th style="width:26mm">모드</th><th>내용</th></tr></thead>
+    <thead><tr><th style="width:24mm">모드</th><th>역할</th></tr></thead>
     <tbody>
-      <tr><td><code>target</code></td><td>난이도 × 목표 합 10 ~ 15의 평균 제거 수</td></tr>
-      <tr><td><code>games</code></td><td>사람이 둔 판(<code>TestRecords/player_games.csv</code>)을 같은 시드로 AI가 다시 풀어, 난이도별 제거 수와 사람이 이긴 비율</td></tr>
-      <tr><td><code>fit</code></td><td>사람 평균의 60 / 80 / 95 / 100%를 지우려면 반응 시간이 몇 초여야 하는지 (목표 합별)</td></tr>
-      <tr><td><code>look</code></td><td>한 수 앞 보기를 켜고 끈 비교</td></tr>
+      <tr><td><code>target</code></td><td>난이도 × 목표 합(10 ~ 15) 조합별 평균 제거 슬라임 수 측정</td></tr>
+      <tr><td><code>games</code></td><td>실플레이 CSV 기록(<code>TestRecords/player_games.csv</code>)과 동일 시드를 AI가 재대결해 난이도별 승률 검증</td></tr>
+      <tr><td><code>fit</code></td><td>목표 합별로 사람 평균 제거량의 60 / 80 / 95 / 100%를 달성하는 적정 반응 시간 산출</td></tr>
+      <tr><td><code>look</code></td><td>한 수 앞 보기 탐색 활성화 여부에 따른 평균 제거 수 비교</td></tr>
     </tbody>
   </table>
-  <p class="small">사람의 플레이 기록(판마다 시드·목표 합·제거 수·실수·시간대별 제거 등)을 CSV로 남기고, 그 판을 AI에게 똑같이 다시 풀게 해서 난이도를 맞췄습니다(결과는 기획서 11장).</p>
+  <p class="small muted">개발자의 실플레이 기록(판별 시드·목표 합·제거 수·오답 횟수)을 CSV로 저장하고 동일 시드로 AI를 돌려 목표 합별 반응 시간 배율을 맞췄습니다.</p>
 
-  <h3>개발용 키</h3>
-  <p class="small"><code>DebugCheat</code>(에디터·개발 빌드에서만): 타이틀 T = 글자 연출 다시, 게임 F1 = 목표 합 10 → 15 순환. 시연용 자동 플레이 키(대기실 T, 1 ~ 4)는 시연을 빌드로 하므로 출시 빌드에도 들어 있음.</p>
+  <h3>개발 전용 키</h3>
+  <p class="small"><code>DebugCheat</code> (<code>#if UNITY_EDITOR || DEVELOPMENT_BUILD</code>): 타이틀 <code>T</code> = 타이틀 등장 연출 재생, 인게임 <code>F1</code> = 목표 합 10 → 15 순환. 출시 빌드에는 컴파일되지 않습니다.</p>
 </section>
 
-<section>
-  <h2><span class="no">10</span>설계 결정 기록 (Q&amp;A)</h2>
-  <p>개발하면서 고민했던 질문과, 그 답으로 실제 어떻게 구현했는지를 정리했습니다.</p>
+<!-- PAGE 11: Q&A PART 1 (7 CARDS) -->
+<section class="qa-page">
+  <h2><span class="no">10</span>설계 결정 기록 (Q&amp;A) — 1/2</h2>
 
-  <h3>구조</h3>
+  <h3>구조와 아키텍처</h3>
   <div class="qa"><div class="q">처음 버전의 코드를 그대로 키우지 않고 왜 규칙을 따로 뺐나?</div><div class="a">
-    <p>처음 버전은 슬라임 오브젝트가 자기 숫자를 <code>UnityEngine.Random</code>으로 직접 뽑고, 합 판정은 물리 Trigger 누적, 점수는 드래그 매니저의 필드였음. 시드 대전이 불가능하고, 화면 없는 AI 판이나 시뮬레이션을 만들 수 없었음.</p>
-    <p><b class="k">구현</b>판의 진짜 상태를 순수 C# <code>BoardModel</code>로 옮기고, <code>SlimeManager</code>·<code>SlimeController</code>는 그 이벤트를 듣고 그리기만 함. 내 판·AI 판·시뮬레이션·테스트가 같은 코드를 씀.</p></div></div>
+    <p>초기 프로토타입은 슬라임 오브젝트가 숫자를 직접 뽑고, 합 판정은 물리 Trigger 누적, 점수는 드래그 매니저 필드여서 시드 대전·화면 없는 AI·단위 테스트가 불가능했음.</p>
+    <p><b class="k">구현</b>판 상태를 순수 C# <code>BoardModel</code>로 분리하고 <code>SlimeManager</code>·<code>SlimeController</code>는 이벤트만 구독해 그리도록 재구성. 내 판·AI·시뮬레이션·테스트가 동일 코드를 사용.</p></div></div>
 
-  <div class="qa"><div class="q">상대마다 객체(IOpponent)를 두는 게 자연스럽지 않나?</div><div class="a">
-    <p>4인 대전에 AI까지 섞이면 "다른 사람 PC의 사람", "내 PC의 AI", "다른 PC의 AI"가 생겨 경우가 많아짐.</p>
-    <p><b class="k">구현</b>상대마다 객체를 두지 않고 <b>모든 점수가 네트워크를 거침</b>. 내 점수는 내가, AI 점수는 방장이 서버에 올리고, 점수판은 서버에서 온 점수만 봄 — 사람이든 AI든 같은 길.</p></div></div>
+  <div class="qa"><div class="q">상대마다 객체(<code>IOpponent</code>)를 두는 게 자연스럽지 않나?</div><div class="a">
+    <p>4인 대전에 AI가 섞이면 "타인 PC의 사람", "내 PC의 AI", "타인 PC의 AI"로 분기가 복잡해짐.</p>
+    <p><b class="k">구현</b>상대별 추상화 대신 <b>모든 점수가 네트워크를 거치는 단일 경로</b>로 통합. 내 점수는 내가, AI 점수는 방장이 올리고 순위표는 서버 점수만 구독.</p></div></div>
 
-  <div class="qa"><div class="q">네트워크 요구사항이 정해지지 않았는데 어떻게 먼저 만들까?</div><div class="a">
-    <p>어떤 서버 기술을 쓸지 확정되기 전에 게임 흐름부터 만들어야 했음.</p>
-    <p><b class="k">구현</b>게임 코드는 <code>INetworkService</code> 인터페이스만 앎. 먼저 <code>LocalNetworkService</code>(메모리)로 로비 → 방 → AI 대전 → 결과를 혼자 끝까지 만들고 테스트한 뒤, 같은 약속을 지키는 <code>FirebaseNetworkService</code>를 끼움. 인스펙터에서 둘을 바꿀 수 있어 혼자 테스트할 때는 계속 Local을 씀.</p></div></div>
+  <div class="qa"><div class="q">네트워크 서버 확정 전에 어떻게 게임 전체 흐름을 먼저 만들었나?</div><div class="a">
+    <p>서버 기술 결정 전에도 로비 → 방 → 대전 → 결과 흐름과 UI 검증이 필요했음.</p>
+    <p><b class="k">구현</b>게임 코드는 <code>INetworkService</code>만 의존하게 두고 메모리 기반 <code>LocalNetworkService</code>를 먼저 완성한 뒤, 동일 계약을 따르는 <code>FirebaseNetworkService</code>를 연결.</p></div></div>
 
-  <div class="qa"><div class="q">Firebase Unity SDK를 쓰면 편한데 왜 REST로 직접 했나?</div><div class="a">
-    <p>Firebase Unity SDK의 Windows 지원은 베타였음.</p>
-    <p><b class="k">구현</b><code>UnityWebRequest</code>로 인증·CRUD·트랜잭션·SSE 실시간 수신·서버 시각을 직접 구현(<code>FirebaseRestClient</code>). JSON 파서도 작게 직접 둠. 대신 SDK가 해 주던 끊김 알림이 없어 하트비트로 대신함.</p></div></div>
+  <div class="qa"><div class="q">Firebase Unity SDK 대신 REST를 직접 구현한 이유는?</div><div class="a">
+    <p>Firebase Unity SDK의 Windows 데스크톱 지원이 베타 상태라 빌드 안정성 리스크가 있었음.</p>
+    <p><b class="k">구현</b><code>UnityWebRequest</code>로 인증·CRUD·ETag 트랜잭션·SSE 실시간 수신·서버 시각 보정을 직접 작성(<code>FirebaseRestClient</code>)하고 끊김 감지는 5초 하트비트로 대체.</p></div></div>
 
-  <h3>판과 입력</h3>
-  <div class="qa"><div class="q">드래그 판정을 Trigger로 모은 목록으로 하면 안 되나?</div><div class="a">
-    <p>Trigger 결과는 물리 업데이트 주기에 묶여 있어, 빠르게 끌고 바로 놓으면 마지막 범위를 놓칠 수 있음.</p>
-    <p><b class="k">구현</b>놓는 순간 <code>Physics2D.OverlapBoxAll</code>로 한 번 더 확인해 판정하고, Trigger 결과는 끄는 동안의 초록·빨강 강조에만 씀.</p></div></div>
+  <h3>판 규칙과 입력 처리</h3>
+  <div class="qa"><div class="q">드래그 판정을 물리 Trigger로 모은 목록으로만 처리하면 안 되나?</div><div class="a">
+    <p>Trigger 이벤트는 FixedUpdate 주기에 묶여 있어 마우스를 빠르게 끌고 바로 놓으면 마지막 칸이 누락될 수 있음.</p>
+    <p><b class="k">구현</b>드래그 중 Trigger 결과는 초록·빨강 강조 표시에만 쓰고, 마우스를 놓는 순간 <code>Physics2D.OverlapBoxAll</code>로 최종 범위를 다시 판정.</p></div></div>
 
-  <div class="qa"><div class="q">터진 슬라임은 Destroy하면 되지 않나? 풀은 안 쓰나?</div><div class="a">
-    <p>Destroy는 프레임 끝에 일어나 같은 프레임의 계산이 틀어지고, 재시작마다 170개를 새로 만들었음.</p>
-    <p><b class="k">구현</b>칸 170개를 한 번만 만들고 슬라임이 없으면 그림과 콜라이더만 끔. 칸 수가 고정이라 따로 오브젝트 풀은 두지 않음. 자주 생기고 사라지는 "+점수" 글자만 풀로 씀.</p></div></div>
+  <div class="qa"><div class="q">터진 슬라임을 <code>Destroy</code>하거나 별도 오브젝트 풀에 넣지 않는 이유는?</div><div class="a">
+    <p><code>Destroy</code>는 프레임 끝에 실행되어 같은 프레임 상태가 꼬이고, 매 판 120개를 새로 생성·파괴하는 비용이 큼.</p>
+    <p><b class="k">구현</b>칸 수가 <code>15 × 8 = 120</code>개로 고정이므로 슬라임 오브젝트를 1회만 생성해 끄고 켜기로 재사용. 수시로 생성·소멸하는 <code>+점수</code> 텍스트(<code>ScorePopup</code>)만 풀링.</p></div></div>
 
-  <div class="qa"><div class="q">자리마다 시드를 다르게 하면 더 자연스럽지 않나?</div><div class="a">
-    <p>같은 판 경쟁에서 시드 차이로 유불리가 생기면 안 됨.</p>
-    <p><b class="k">구현</b>모든 참가자가 같은 경기 시드. 대신 판 생성·아이템 선정·아이템별 효과의 난수를 서로 다른 시드로 나눠, 한쪽에서 난수를 쓰는 횟수가 다른 쪽 결과를 흔들지 않게 함(4장).</p></div></div>
-
-  <h3>네트워크</h3>
-  <div class="qa"><div class="q">PC마다 시계가 다른데 어떻게 동시에 시작하나?</div><div class="a">
-    <p>각 PC의 시계로 카운트다운을 하면 몇 초씩 어긋남.</p>
-    <p><b class="k">구현</b>접속할 때 서버 타임스탬프를 써 보고, 요청 왕복의 가운데 시각과 비교해 내 시계와의 차이를 구함. 시작 시각(<code>startAt</code>, <code>playAt</code>)은 서버 시각으로 정하고 모두 <code>ServerNow</code>로만 잼.</p></div></div>
-
-  <div class="qa"><div class="q">씬을 불러오는 속도가 PC마다 다른데, 늦은 사람은 어떻게 하나?</div><div class="a">
-    <p>시작 시각만 정해 두면 늦게 불러온 사람은 이미 몇 초 늦은 판을 시작함.</p>
-    <p><b class="k">구현</b>각자 게임 씬에 도착하면 <code>loaded</code>를 쓰고, 방장이 모두 도착했거나 15초가 지나면 그때 <code>playAt</code>(지금 + 1초)을 정함. 모두 그 시각에 3, 2, 1을 시작.</p></div></div>
-
-  <div class="qa"><div class="q">두 사람이 동시에 같은 자리에 들어오면?</div><div class="a">
-    <p>읽고 → 고치고 → 쓰는 사이에 다른 사람이 바꾸면 한쪽이 덮어씀.</p>
-    <p><b class="k">구현</b>ETag 조건부 쓰기 트랜잭션: 읽은 뒤 그사이 바뀌었으면(412) 다시 읽어 재시도. 방 입장·나감, AI 추가(그사이 사람이 들어왔으면 넣지 않음), 계정 번호 발급(동시에 가입해도 번호가 겹치지 않음)에 씀.</p></div></div>
-
-  <div class="qa"><div class="q">시작할 때 여러 값을 따로 쓰면 받는 쪽이 반쯤 바뀐 방을 보지 않나?</div><div class="a">
-    <p>seed, targetSum, startAt, state를 따로 쓰면 그 사이에 이벤트가 도착할 수 있음.</p>
-    <p><b class="k">구현</b>시작 정보 전부와 빈 점수표를 PATCH 한 번으로 씀 → 모두가 같은 순간에 완성된 시작 정보를 받음.</p></div></div>
-
-  <h3>게임 디자인을 코드로</h3>
-  <div class="qa"><div class="q">AI 난이도를 점수로 비교하면 안 되나?</div><div class="a">
-    <p>점수는 천사·킹·악마를 어떻게 만났는지에 따라 크게 흔들림.</p>
-    <p><b class="k">구현</b>난이도 비교는 <b>슬라임 제거 수</b>로. 사람의 기록을 CSV로 남기고 같은 시드로 AI에게 다시 풀게 해, 목표 합별 반응 시간 배율을 구함(기획서 11장).</p></div></div>
-
-  <div class="qa"><div class="q">돋보기가 최선의 수를 알려 주면 안 되나? 조커는 원하는 곳에 두면 안 되나?</div><div class="a">
-    <p>돋보기가 최선의 수를 알려 주면 일찍 써서 킹 조합을 찾는 것이 정답이 되고, 조커를 원하는 곳에 두면 천사 옆에 넣고 바로 터뜨리는 쉬운 고득점이 됨.</p>
-    <p><b class="k">구현</b>돋보기는 악마 없는 조합 중 무작위 하나, 조커는 경기 시드로 칸을 뽑아 가장 가까운 기본 슬라임. 둘 다 누르는 즉시 쓰고, 같은 순서로 쓰면 모든 참가자에게 같은 결과.</p></div></div>
-
-  <div class="qa"><div class="q">난이도마다 다른 AI 로직을 짜야 하나?</div><div class="a">
-    <p>난이도마다 로직이 다르면 고칠 곳이 네 배가 되고, 난이도 차이가 "생각의 질"인지 "속도"인지 섞임.</p>
-    <p><b class="k">구현</b>모두 같은 전략(<code>AiStrategy.Best</code>)을 쓰고 정확도와 반응 시간만 다르게. 수치는 <code>AiDifficultyTable</code> 한 곳에서만 고침.</p></div></div>
+  <div class="qa"><div class="q">참가자 자리 번호마다 다른 시드를 주면 더 다채롭지 않나?</div><div class="a">
+    <p>같은 판 실력 경쟁에서 시드 차이로 특수 슬라임이나 조합 운이 갈리면 공정성이 깨짐.</p>
+    <p><b class="k">구현</b>전원이 같은 경기 시드를 쓰되 판 생성·아이템 선정·아이템별 효과 난수 시드를 각각 분리해 한쪽 난수 소비가 다른 결과를 흔들지 않게 격리.</p></div></div>
 </section>
 
+<!-- PAGE 12: Q&A PART 2 (7 CARDS) -->
+<section class="qa-page">
+  <h2><span class="no">10</span>설계 결정 기록 (Q&amp;A) — 2/2</h2>
+
+  <h3>네트워크 동기화</h3>
+  <div class="qa"><div class="q">클라이언트 PC마다 로컬 시계가 다른데 어떻게 동시에 시작하나?</div><div class="a">
+    <p>각 PC의 로컬 시간으로 카운트다운을 세면 실제 시작 시점이 수 초씩 어긋남.</p>
+    <p><b class="k">구현</b>접속 시 서버 타임스탬프 응답과 요청 왕복 중간 시각을 비교해 시차를 구한 뒤, 시작 시각(<code>startAt</code>, <code>playAt</code>)은 항상 보정된 <code>ServerNow</code>로만 계산.</p></div></div>
+
+  <div class="qa"><div class="q">PC마다 씬 로딩 속도가 다른데 늦게 들어온 사람은 어떻게 맞추나?</div><div class="a">
+    <p>로비에서 경기 시작 시각까지 정하면 로딩이 느린 PC는 이미 시간이 흐른 상태에서 시작하게 됨.</p>
+    <p><b class="k">구현</b>게임 씬 도착 시 <code>loaded</code> 플래그를 올리고, 전원 도착 또는 15초 타임아웃 후 방장이 <code>playAt = ServerNow + 1초</code>를 써 전원이 함께 카운트다운 시작.</p></div></div>
+
+  <div class="qa"><div class="q">두 플레이어가 동시에 같은 빈자리에 입장하면 충돌하지 않나?</div><div class="a">
+    <p>일반 읽기-수정-쓰기 방식은 한쪽 입장이 다른 쪽을 덮어쓸 위험이 있음.</p>
+    <p><b class="k">구현</b><code>X-Firebase-ETag</code> 조건부 쓰기 트랜잭션(<code>if-match</code>)으로 경합(412) 시 재시도. 방 입장·퇴장, AI 추가, 계정 번호 발급(<code>guestCounter</code>)에 적용.</p></div></div>
+
+  <div class="qa"><div class="q">시작할 때 <code>seed</code>·<code>targetSum</code>·<code>state</code>를 따로 쓰면 반쯤 바뀐 상태가 보이지 않나?</div><div class="a">
+    <p>필드를 개별 요청으로 나누면 SSE 이벤트가 불완전한 중간 상태로 도착할 수 있음.</p>
+    <p><b class="k">구현</b>경기 시작 정보 일체와 초기화된 점수표를 단일 경로 <code>PATCH</code> 1회로 묶어 전송해 모두가 완성된 시작 상태를 동시에 수신.</p></div></div>
+
+  <h3>게임 디자인을 코드로 구현하기</h3>
+  <div class="qa"><div class="q">AI 난이도를 점수가 아니라 슬라임 제거 수로 맞춘 이유는?</div><div class="a">
+    <p>총점은 천사·킹·악마를 어떤 조합으로 묶었는지에 따라 편차가 매우 큼.</p>
+    <p><b class="k">구현</b>난이도 체감 지표로 <b>제거 마리 수</b>를 채택. 실플레이 CSV와 동일 시드를 AI에게 재실행시켜 목표 합별 반응 시간 배율(<code>ReactionScale</code>)을 도출.</p></div></div>
+
+  <div class="qa"><div class="q">돋보기가 최선의 수를 보여 주거나 조커를 원하는 칸에 두면 안 되나?</div><div class="a">
+    <p>돋보기가 킹 조합을 바로 알려 주거나 조커를 천사 옆에 즉시 놓으면 매 판 정형화된 고득점 공식이 고착됨.</p>
+    <p><b class="k">구현</b>돋보기는 악마 없는 유효 조합 중 무작위 1개를 강조하고, 조커는 시드로 뽑은 무작위 기본 슬라임을 변환한 뒤 5초마다 이동하도록 제한.</p></div></div>
+
+  <div class="qa"><div class="q">쉬움~지옥 4단계마다 별도 AI 알고리즘을 구현해야 하나?</div><div class="a">
+    <p>난이도별 별도 로직을 두면 유지보수 지점이 4배로 늘고 "판단 품질"과 "속도" 조정이 뒤섞임.</p>
+    <p><b class="k">구현</b>4단계 모두 동일한 <code>AiStrategy.Best</code>를 공유하고 <code>AiDifficultyTable</code>의 반응 시간·정확도 수치만 분리해 밸런스 튜닝을 단순화.</p></div></div>
+</section>
+
+<!-- PAGE 13: FINAL STATUS & ROADMAP -->
 <section>
-  <h2><span class="no">11</span>남은 일</h2>
+  <h2><span class="no">11</span>최종 반영 내역 및 향후 과제</h2>
+  <h3>최종 완성본 반영 완료 내역</h3>
   <table>
-    <thead><tr><th style="width:36mm">항목</th><th>내용</th></tr></thead>
+    <thead><tr><th style="width:40mm">구분</th><th>구현 및 정리 내용</th></tr></thead>
     <tbody>
-      <tr><td>난이도 체감 확인</td><td>목표 합별 반응 시간 배율을 직접 플레이로 확인하고 필요하면 <code>AiDifficultyTable</code> 조정</td></tr>
-      <tr><td>지옥 난이도</td><td>지금 2.4 ~ 4.8초라 목표 합 10에서 사람이 28% 정도 이김 → 의도(이기기 어렵게)에 맞게 다시 보기</td></tr>
-      <tr><td>게임 씬 채팅</td><td>대전 중·결과 채널(<code>ChatChannel.Match</code> · <code>Result</code>)은 있으나 게임 씬에 채팅창이 없음</td></tr>
-      <tr><td>보안 규칙 강화</td><td>지금은 로그인한 사람이면 어느 방이든 쓸 수 있음 → 자기 자리만 쓰기, AI 자리는 방장만, 점수 1회 변화량 상한</td></tr>
+      <tr><td>규칙 · 룸 설정 확정</td><td><code>15 × 8(120칸)</code>·<code>120초</code> 대전 규칙 적용, 방 만들기/수정 시 목표 합(랜덤 또는 10~15) 선택 및 방장 금왕관 표시</td></tr>
+      <tr><td>예상 최대 점수 · 레이싱 HUD</td><td><code>ScoreEstimator</code> 기반 결승선 산정 및 최소 간격 보정이 적용된 실시간 레이싱 순위표(<code>Game_RankPanel</code>) 구현</td></tr>
+      <tr><td>수채화 공책 UI · 아틀라스</td><td>슬라임·아이템·맵·배너·HUD 등 8종 수채화 아틀라스 적용, 공책 테마·<code>KoPubWorld</code> 폰트·상단 배너 스타일 일관화</td></tr>
+      <tr><td>프로젝트 구조 · 코드 정리</td><td>스크립트·하이어라키 네이밍 통일, 미사용 에셋·불필요한 테스트 입력 코드 제거 및 <code>AiTest</code> 회귀 점검 완료</td></tr>
     </tbody>
   </table>
-  <h3>보류 (확정 전)</h3>
-  <ul>
-    <li>"번지는 악마" 규칙(15초마다 옆 기본 슬라임으로 번짐, 상한 20).</li>
-  </ul>
+
+  <h3>출시 후 고도화 과제</h3>
+  <table>
+    <thead><tr><th style="width:40mm">항목</th><th>고도화 계획</th></tr></thead>
+    <tbody>
+      <tr><td>Firebase 보안 규칙 세분화</td><td><code>database.rules.json</code>에 <code>rooms/$roomId</code> 내 본인 슬롯 쓰기 권한 제한·AI 슬롯 방장 전용 제한·점수 1회 상승 폭 검증 추가</td></tr>
+      <tr><td>인게임 채팅 UI 연결</td><td>네트워크 계층에 이미 구현된 대전·결과 채널(<code>ChatChannel.Match</code> · <code>Result</code>)과 연동되는 게임 씬 채팅 패널 추가</td></tr>
+      <tr><td><code>AiTest</code> 구 좌표 5건 갱신</td><td><code>17 × 10</code> 보드 시절 하드코딩된 셀 인덱스(<code>120</code> 이상)를 참조하는 테스트 5건을 <code>15 × 8</code> 좌표로 업데이트</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note" style="margin-top:6mm">
+    <b>문서 요약</b> — <code>Project-B-SilmePOP</code> 최종 완성본은 순수 C# 규칙 엔진과 Unity 표현 계층의 분리를 유지한 채, <code>15 × 8</code>·<code>120초</code> 4인 경쟁 규칙, 방 목표 합 설정, 예상 최대 점수 기반 레이싱 HUD, 8종 수채화 UI 아트를 모두 통합한 상태로 마무리되었습니다.
+  </div>
 </section>
 
 </body>
